@@ -179,6 +179,64 @@ export function findDoi(html, ...urls) {
   return '';
 }
 
+// ---------- PubMed and PMC ----------
+// Their pages refuse programs, but the library offers the same content to programs at another address.
+
+const NCBI = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?retmode=xml&tool=fact-check-skill';
+
+export function ncbiRecord(address) {
+  const m = /^https?:\/\/(?:pubmed\.ncbi\.nlm\.nih\.gov|(?:www\.)?ncbi\.nlm\.nih\.gov\/pubmed)\/(\d{1,9})(?:[/?#]|$)/i.exec(address);
+  if (m) return { db: 'pubmed', id: m[1] };
+  const c = /^https?:\/\/(?:pmc\.ncbi\.nlm\.nih\.gov|(?:www\.)?ncbi\.nlm\.nih\.gov\/pmc)\/articles\/PMC(\d{1,9})(?:[/?#]|$)/i.exec(address);
+  return c ? { db: 'pmc', id: c[1] } : null;
+}
+
+const parts = (xml, tag) => [...xml.matchAll(new RegExp(`<${tag}\\b([^>]*)>([\\s\\S]*?)</${tag}>`, 'g'))];
+const xmlText = (xml) => htmlToText(xml.replace(/<\/?(?:xref|italic|bold|underline|sc|monospace|named-content|styled-content|ext-link)\b[^>]*>/g, ''));
+
+/** Keeps the study itself. Its list of references is left out: those are the words of other studies. */
+export function readPubmed(xml) {
+  const own = xml.replace(/<ReferenceList>[\s\S]*<\/ReferenceList>/g, '');
+  if (!/<PubmedArticle\b|<PubmedBookArticle\b/.test(own)) return { status: 'missing', text: '' };
+  const title = xmlText((parts(own, 'ArticleTitle')[0] ?? parts(own, 'BookTitle')[0])?.[2] ?? '');
+  const abstract = parts(parts(own, 'Abstract')[0]?.[2] ?? '', 'AbstractText')
+    .map(([, attrs, text]) => `${/\bLabel="([^"]*)"/.exec(attrs)?.[1] ?? ''}: ${xmlText(text)}`.replace(/^: /, ''));
+  const doi = cleanDoi(/<ELocationID\b[^>]*EIdType="doi"[^>]*>([^<]*)/.exec(own)?.[1] ?? /<ArticleId IdType="doi">([^<]*)/.exec(own)?.[1]);
+  return { status: 'ok', title, text: [title, ...abstract].join(' '), doi, retracted: /<PublicationType\b[^>]*>Retracted Publication</.test(own) };
+}
+
+export function readPmc(xml) {
+  const front = parts(xml, 'front')[0]?.[2];
+  // "Not available" can also mean "not public yet", so it does not prove that the study does not exist.
+  if (!front) return { status: 'error', text: '' };
+  const id = (type) => new RegExp(`<article-id pub-id-type="${type}">([^<]*)`).exec(front)?.[1] ?? '';
+  const title = xmlText(parts(front, 'article-title')[0]?.[2] ?? '');
+  const text = [title, ...parts(front, 'abstract').map((a) => xmlText(a[2])), ...parts(xml, 'body').map((b) => xmlText(b[2]))].join(' ');
+  return { status: 'ok', title, text, doi: cleanDoi(id('doi')), pmid: id('pmid') };
+}
+
+// The library allows three requests per second.
+let ncbiTurn = Promise.resolve();
+function askNcbi(db, id, read) {
+  const turn = ncbiTurn;
+  ncbiTurn = turn.then(() => new Promise((done) => { setTimeout(done, 400); }));
+  return turn.then(async () => {
+    // Several copies of this program can run at once: when the library says "too many", wait and try again.
+    for (let attempt = 1; ; attempt++) {
+      const page = await loadPage(`${NCBI}&db=${db}&id=${id}`, read);
+      if (page.detail !== 'HTTP 429' || attempt === 4) return page;
+      await new Promise((done) => { setTimeout(done, attempt * 1000 + Math.random() * 1000); });
+    }
+  });
+}
+
+async function openStudy({ db, id }, address) {
+  const page = { ...await askNcbi(db, id, db === 'pmc' ? readPmc : readPubmed), finalUrl: address };
+  // PMC does not say in a reliable way that a study was retracted. PubMed does.
+  if (page.status === 'ok' && page.pmid) page.retracted = (await askNcbi('pubmed', page.pmid, readPubmed)).retracted ?? false;
+  return page;
+}
+
 // ---------- pages ----------
 
 function decodeBody(body, contentType) {
@@ -192,7 +250,8 @@ function decodeBody(body, contentType) {
  *       | unreadable (PDF, image, empty page) | refused (unsafe address) | error (temporary)
  */
 export async function openPage(address) {
-  const page = await loadPage(address);
+  const study = ncbiRecord(address);
+  const page = await (study ? openStudy(study, address) : loadPage(address));
   // A blocked page still has a DOI when its address gives one. A missing page does not.
   return page.doi || page.status === 'missing' ? page : { ...page, doi: findDoi('', address, page.finalUrl) };
 }
@@ -200,7 +259,7 @@ export async function openPage(address) {
 // "Are you a robot?" pages answer 200 like a normal page.
 const ROBOT_CHECK = /client challenge|checking your browser|just a moment|captcha|cookies must be enabled|enable javascript and cookies|verify(?:ing)? (?:that )?you are (?:a )?human/i;
 
-async function loadPage(address) {
+async function loadPage(address, read) {
   let url;
   try { url = new URL(address); } catch { return { status: 'refused', detail: 'not a valid address', text: '' }; }
   const signal = AbortSignal.timeout(TIMEOUT_MS);
@@ -215,6 +274,7 @@ async function loadPage(address) {
       const type = (res.headers['content-type'] || 'text/html').toLowerCase();
       if (!/text\/|html|xml|json/.test(type)) return { status: 'unreadable', detail: type.split(';')[0], text: '' };
       const raw = decodeBody(res.body, type);
+      if (read) return { detail: `HTTP ${code}`, ...read(raw) };
       const text = /html|xml/.test(type) ? htmlToText(raw) : raw;
       const title = decodeEntities(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw)?.[1] ?? '').replace(/\s+/g, ' ').trim();
       if (!text.trim()) return { status: 'unreadable', detail: 'empty page', text: '', title };

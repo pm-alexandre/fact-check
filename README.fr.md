@@ -100,6 +100,7 @@ Il ouvre aussi tous les liens de la réponse : les références inventées se vo
 
 - **Une vraie citation peut être mal comprise.** Le programme prouve que le passage existe. C'est ton IA qui décide qu'il tranche la question. Le passage est toujours affiché, pour que tu puisses juger.
 - **Les sources aussi peuvent se tromper.** Ouvre la page quand c'est important : santé, droit, argent.
+- **Les études rétractées** ne sont reconnues que sur les pages PubMed et PMC.
 - **Certaines pages sont illisibles** : PDF, pages payantes, sites qui bloquent les robots ou exigent JavaScript. Ces affirmations restent en jaune si aucune autre source n'est trouvée.
 - **Un fichier peut mentir ou se taire.** Ses informations peuvent être effacées, copiées ou falsifiées. Les messageries et les sites les suppriment souvent. Aucun indice ne veut pas dire authentique.
 - Les signatures numériques et les Content Credentials sont détectées, pas validées.

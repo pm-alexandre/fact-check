@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { grade, score } from '../benchmark/score.mjs';
 import path from 'node:path';
-import { containsQuote, findDoi, htmlToText, isPublicAddress, openAll, openPage } from '../skills/check/scripts/verify.mjs';
+import { containsQuote, findDoi, htmlToText, isPublicAddress, ncbiRecord, openAll, openPage, readPmc, readPubmed } from '../skills/check/scripts/verify.mjs';
 import { judge, linksIn, urlsToOpen, validate } from '../skills/check/scripts/judge.mjs';
 import { inspectFile } from '../skills/check/scripts/inspect.mjs';
 import { quoteLink, renderReport } from '../skills/check/scripts/report.mjs';
@@ -104,6 +104,27 @@ test('data hidden in an attribute is not text of the page', () => {
   const start = Date.now();
   htmlToText('<a ' + 'x="y" '.repeat(20000));
   assert.ok(Date.now() - start < 1000);
+});
+
+test('PubMed and PMC studies are read without the words of the studies they cite', () => {
+  assert.deepEqual(ncbiRecord('https://pubmed.ncbi.nlm.nih.gov/9500320/'), { db: 'pubmed', id: '9500320' });
+  assert.deepEqual(ncbiRecord('https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4492928/#s1'), { db: 'pmc', id: '4492928' });
+  assert.equal(ncbiRecord('https://evil.org/?u=https://pubmed.ncbi.nlm.nih.gov/1/'), null);
+  assert.equal(ncbiRecord('https://pubmed.ncbi.nlm.nih.gov/?term=flu'), null);
+  const xml = (type) => `<PubmedArticle><ArticleTitle>Tea and <i>sleep</i></ArticleTitle><ELocationID EIdType="doi" ValidYN="Y">10.1000/tea</ELocationID><Abstract><AbstractText Label="RESULTS">Sleep was 5&lt;6 h.</AbstractText></Abstract><PublicationType UI="D1">${type}</PublicationType><ReferenceList><Reference><Citation>Coffee cures all</Citation><ArticleId IdType="doi">10.1/other</ArticleId></Reference></ReferenceList></PubmedArticle>`;
+  assert.deepEqual(readPubmed(xml('Journal Article')), { status: 'ok', title: 'Tea and sleep', text: 'Tea and sleep RESULTS: Sleep was 5<6 h.', doi: '10.1000/tea', retracted: false });
+  assert.equal(readPubmed(xml('Retracted Publication')).retracted, true);
+  assert.equal(readPubmed('<PubmedArticleSet></PubmedArticleSet>').status, 'missing');
+  const pmc = readPmc('<article><front><article-id pub-id-type="pmid">12</article-id><article-id pub-id-type="doi">10.1000/x</article-id><article-title>Naps</article-title><abstract><p>Short.</p></abstract></front><body><p>As shown [<xref rid="b1">1</xref>].</p></body><back><ref-list>Coffee cures all</ref-list></back></article>');
+  assert.deepEqual(pmc, { status: 'ok', title: 'Naps', text: 'Naps Short. As shown [1].', doi: '10.1000/x', pmid: '12' });
+  assert.equal(readPmc('<error id="9">not available</error>').status, 'error');
+});
+
+test('a retracted study proves nothing', () => {
+  const { claims } = judge({ answer: 'Tea cures flu', claims: [{ text: 'Tea cures flu', verdict: 'supported', sources: [{ url: 'https://p.org', quote: 'tea was shown to cure flu' }] }] },
+    new Map([['https://p.org', { ...ok('In this trial tea was shown to cure flu.'), retracted: true }]]));
+  assert.equal(claims[0].verdict, 'unverified');
+  assert.equal(claims[0].sources[0].reason, 'retracted');
 });
 
 test('the DOI of a source is read from its metadata or address, never from its text', () => {

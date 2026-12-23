@@ -39,15 +39,17 @@ Search the web for each claim, and look for what would prove it wrong as hard as
 
 - Prefer the primary source: the study, the law, the official docs, the organisation itself.
 - Prefer normal web pages. The program cannot read PDFs, or pages that block robots or need JavaScript.
+- For health and biology, PubMed (`https://pubmed.ncbi.nlm.nih.gov/<number>/`) and PMC pages work, also when the publisher's site is blocked. The program refuses a study that PubMed lists as retracted.
 - Copy one continuous passage of at least 15 characters, exactly as the page has it, in the page's own language. Never join pieces, shorten with "...", translate, or fix a typo.
 - The passage must settle the claim by itself. A page about the same subject proves nothing. When the proof stands in two places, give each one as its own entry in `sources`, even on the same page.
 - For "never", "only" or "the first", you need a passage that says so, or one counterexample. Not having found any is not proof.
 - For a reference, check that it exists **and** says what the answer claims it says.
 - When a cited source does not exist, still settle the claim: search for another source that proves or contradicts it, and give that one in `sources`. A fake reference does not make the fact false. Keep the dead address inside the claim's `text`, so the program can link the two. If nothing settles it, propose `unverified`: the program turns it into `broken-source`.
 
-Test a passage when in doubt:
+See the text of a page exactly as the program sees it, or the parts around a word, and copy the passage from there. Then test a passage when in doubt:
 
 ```
+node "<skill>/scripts/fact-check.mjs" read "<url>" "<word>"
 node "<skill>/scripts/fact-check.mjs" quote "<url>" "<exact passage>"
 ```
 

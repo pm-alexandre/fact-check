@@ -15,6 +15,9 @@ const HELP = `fact-check - check an answer, an article or a file against real so
   node fact-check.mjs quote <url> "<exact quote>"
       Checks one quote on one page.
 
+  node fact-check.mjs read <url> ["word or phrase"]
+      Shows the text the program sees on a page, or only the parts around a word.
+
   node fact-check.mjs inspect <file>
       Reads what an image, video, PDF or Office file says about its origin.
 `;
@@ -76,8 +79,31 @@ async function quote([url, text]) {
   if (normalize(text).length < MIN_QUOTE) { console.error(`The quote must be at least ${MIN_QUOTE} characters.`); return 2; }
   const page = await openPage(url);
   const found = page.status === 'ok' && containsQuote(page.text, text);
-  console.log(JSON.stringify({ found, page: page.status, detail: page.detail }));
-  return found ? 0 : 1;
+  console.log(JSON.stringify({ found, page: page.status, detail: page.detail, ...(page.retracted && { retracted: true }) }));
+  return found && !page.retracted ? 0 : 1;
+}
+
+const READ_LIMIT = 12_000;
+
+async function read([url, find]) {
+  if (!url) { console.error(HELP); return 2; }
+  const page = await openPage(url);
+  if (page.status !== 'ok') { console.log(JSON.stringify({ page: page.status, detail: page.detail })); return 1; }
+  console.log(`# ${page.title || url}${page.doi ? `\nDOI: ${page.doi}` : ''}${page.retracted ? '\nRETRACTED: this study cannot be used as proof.' : ''}\n`);
+  if (!find) {
+    console.log(page.text.slice(0, READ_LIMIT));
+    if (page.text.length > READ_LIMIT) console.log(`\n[${page.text.length - READ_LIMIT} more characters. Add a word to see the parts around it.]`);
+    return 0;
+  }
+  const text = page.text.toLowerCase();
+  const word = find.toLowerCase();
+  let shown = 0;
+  for (let at = text.indexOf(word); at !== -1 && shown < 8; at = text.indexOf(word, at + 300)) {
+    console.log(`- ${page.text.slice(Math.max(0, at - 300), at + word.length + 300)}\n`);
+    shown++;
+  }
+  if (!shown) console.log('Not on this page.');
+  return shown ? 0 : 1;
 }
 
 async function inspect([file]) {
@@ -91,5 +117,6 @@ async function inspect([file]) {
 const [command, ...rest] = process.argv.slice(2);
 if (command === 'report') process.exitCode = await report(rest);
 else if (command === 'quote') process.exitCode = await quote(rest);
+else if (command === 'read') process.exitCode = await read(rest);
 else if (command === 'inspect') process.exitCode = await inspect(rest);
 else { console.log(HELP); process.exitCode = command && !/^(-h|--help|help)$/.test(command) ? 2 : 0; }

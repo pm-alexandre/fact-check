@@ -103,6 +103,7 @@ It also opens every link in the answer, so invented references show up. When a r
 
 - **A real quote can be misread.** The program proves that the passage exists. Your AI decides that it settles the claim. The passage is always shown, so you can judge.
 - **Sources can be wrong too.** Open the page when it matters: health, law, money.
+- **Retracted studies** are only recognised on PubMed and PMC pages.
 - **Some pages can't be read**: PDFs, paywalls, sites that block robots or need JavaScript. Those claims stay yellow unless another source is found.
 - **A file can lie or stay silent.** The information inside it can be removed, copied or forged. Messaging apps and websites often strip it. No clue does not mean genuine.
 - Digital signatures and Content Credentials are detected, not validated.

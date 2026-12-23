@@ -1,0 +1,12 @@
+{
+  "name": "receipts",
+  "owner": { "name": "pm-alexandre", "url": "https://github.com/pm-alexandre" },
+  "description": "Install Receipts as a Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "receipts",
+      "source": "./",
+      "description": "Checks every claim in an AI answer against real sources and shows what is wrong."
+    }
+  ]
+}

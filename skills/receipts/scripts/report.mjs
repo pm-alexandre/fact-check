@@ -1,0 +1,184 @@
+// Writes the report: one self-contained HTML file, no scripts, nothing loaded from the web.
+
+const STRINGS = {
+  en: {
+    title: 'Receipts',
+    problems: (n) => (n === 1 ? '1 problem in this answer.' : `${n} problems in this answer.`),
+    allGood: 'Every claim checked has a source.',
+    unproven: (n) => (n === 1 ? '1 claim has no proof.' : `${n} claims have no proof.`),
+    question: 'Question', answer: 'The answer', proof: 'The receipts',
+    supported: 'Proven', false: 'Wrong', 'broken-source': 'Source does not exist', unverified: 'No proof found',
+    instead: 'Instead', open: 'See it on the page', confirmed: 'Quote found on the page',
+    deadLink: 'This address leads nowhere:',
+    reasons: {
+      'quote-not-found': 'The quote is not on this page.', 'quote-too-short': 'The quote is too short to prove anything.',
+      missing: 'This page does not exist.', blocked: 'This site refuses automatic checks.',
+      unreadable: 'This page has no readable text.', refused: 'This address was not opened, for safety.', error: 'This page did not load.',
+    },
+    footer: 'Green and red need a quote that a program found word for word on the source page. A real quote can still be read wrongly: open the page when it matters. Text without colour was not checked.',
+  },
+  fr: {
+    title: 'Receipts',
+    problems: (n) => (n === 1 ? '1 problème dans cette réponse.' : `${n} problèmes dans cette réponse.`),
+    allGood: 'Chaque affirmation vérifiée a une source.',
+    unproven: (n) => (n === 1 ? '1 affirmation est sans preuve.' : `${n} affirmations sont sans preuve.`),
+    question: 'Question', answer: 'La réponse', proof: 'Les preuves',
+    supported: 'Prouvé', false: 'Faux', 'broken-source': 'Source inexistante', unverified: 'Aucune preuve trouvée',
+    instead: 'En réalité', open: 'Voir sur la page', confirmed: 'Citation trouvée sur la page',
+    deadLink: 'Cette adresse ne mène nulle part :',
+    reasons: {
+      'quote-not-found': 'La citation n’est pas sur cette page.', 'quote-too-short': 'La citation est trop courte pour prouver quoi que ce soit.',
+      missing: 'Cette page n’existe pas.', blocked: 'Ce site refuse les vérifications automatiques.',
+      unreadable: 'Cette page n’a pas de texte lisible.', refused: 'Cette adresse n’a pas été ouverte, par sécurité.', error: 'Cette page n’a pas pu être chargée.',
+    },
+    footer: 'Le vert et le rouge exigent une citation qu’un programme a retrouvée mot pour mot sur la page source. Une vraie citation peut quand même être mal interprétée : ouvre la page quand c’est important. Le texte sans couleur n’a pas été vérifié.',
+  },
+};
+
+const KIND = { supported: 'ok', false: 'bad', 'broken-source': 'bad', unverified: 'maybe' };
+const MARK = { ok: '✓', bad: '✕', maybe: '?' };
+
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
+function safeHref(url) {
+  try { return /^https?:$/.test(new URL(url).protocol) ? new URL(url).href : ''; } catch { return ''; }
+}
+
+/** Link that makes the browser scroll to the quote and highlight it. */
+export function quoteLink(url, quote) {
+  const href = safeHref(url);
+  if (!href) return '';
+  const enc = (s) => encodeURIComponent(s).replace(/-/g, '%2D');
+  const words = quote.trim().split(/\s+/);
+  const target = words.length > 12 ? `${enc(words.slice(0, 5).join(' '))},${enc(words.slice(-5).join(' '))}` : enc(words.join(' '));
+  return `${href.split('#')[0]}#:~:text=${target}`;
+}
+
+function hostOf(url) {
+  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
+}
+
+function answerHtml(result, t) {
+  let html = '';
+  let at = 0;
+  result.claims.forEach((c, i) => {
+    const kind = KIND[c.verdict];
+    html += escapeHtml(result.answer.slice(at, c.start));
+    html += `<a class="claim ${kind}" id="a${i + 1}" href="#r${i + 1}" title="${escapeHtml(t[c.verdict])}">${escapeHtml(c.text)}<sup>${MARK[kind]}${i + 1}</sup></a>`;
+    at = c.end;
+  });
+  return html + escapeHtml(result.answer.slice(at));
+}
+
+function sourceHtml(s, t) {
+  const name = escapeHtml(s.title || hostOf(s.url));
+  if (!s.confirmed) {
+    return `<div class="source off"><p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${escapeHtml(t.reasons[s.reason] ?? s.reason)}</small></p></div>`;
+  }
+  return `<div class="source"><blockquote>${escapeHtml(s.quote)}</blockquote>
+<p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${t.confirmed}</small></p>
+<a class="go" href="${escapeHtml(quoteLink(s.url, s.quote))}" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></div>`;
+}
+
+function claimHtml(c, i, t) {
+  const kind = KIND[c.verdict];
+  const dead = c.deadLinks.map((u) => `<p>${t.deadLink} <code>${escapeHtml(u)}</code></p>`).join('');
+  // Confirmed quotes first; failed attempts only matter when nothing was confirmed.
+  const confirmed = c.sources.filter((s) => s.confirmed);
+  const shown = confirmed.length ? confirmed : c.sources;
+  return `<li class="${kind}" id="r${i + 1}">
+<h3><span class="mark" aria-hidden="true">${MARK[kind]}</span>${t[c.verdict]}<a class="back" href="#a${i + 1}">${i + 1}</a></h3>
+<p class="said">${escapeHtml(c.text)}</p>
+${c.correction ? `<p class="fix"><b>${t.instead}</b> ${escapeHtml(c.correction)}</p>` : ''}${dead}
+${c.note && !c.downgraded ? `<p>${escapeHtml(c.note)}</p>` : ''}
+${shown.map((s) => sourceHtml(s, t)).join('\n')}
+</li>`;
+}
+
+export function renderReport(result) {
+  const t = STRINGS[result.lang];
+  const { supported, brokenSource, unverified } = result.totals;
+  const problems = result.totals.false + brokenSource;
+  const headline = problems ? t.problems(problems) : unverified ? t.unproven(unverified) : t.allGood;
+  return `<!DOCTYPE html>
+<html lang="${result.lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>${escapeHtml(headline)} ${t.title}</title>
+<style>
+:root{color-scheme:light dark;--desk:#dfe5e3;--paper:#fcfdfc;--ink:#17211e;--soft:#56625e;--line:#b9c4c0;
+--ok:#0b6b3f;--ok-bg:#bdeccd;--bad:#b01b2e;--bad-bg:#ffc9cb;--maybe:#765300;--maybe-bg:#ffe79a}
+@media(prefers-color-scheme:dark){:root{--desk:#101614;--paper:#1a2220;--ink:#e8efec;--soft:#9daba6;--line:#3c4945;
+--ok:#74dda0;--ok-bg:#164a30;--bad:#ff9ba2;--bad-bg:#64202a;--maybe:#f4cf66;--maybe-bg:#514010}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--desk);color:var(--ink);font:17px/1.65 system-ui,"Segoe UI",sans-serif;overflow-wrap:anywhere}
+main{max-width:1180px;margin:auto;padding:44px 24px 64px}
+h1{font-size:clamp(2.1rem,5vw,3.5rem);line-height:1.05;letter-spacing:-.03em;margin:0 0 18px;text-wrap:balance}
+h2{font-size:1rem;margin:0 0 14px;color:var(--soft);font-weight:600}
+h3,p,blockquote{margin:0}
+.tally{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 36px;padding:0;list-style:none}
+.tally li{padding:3px 12px;font-weight:600;border-radius:4px}
+.ok{--c:var(--ok);--b:var(--ok-bg)}.bad{--c:var(--bad);--b:var(--bad-bg)}.maybe{--c:var(--maybe);--b:var(--maybe-bg)}
+.tally li,.mark{color:var(--c);background:var(--b)}
+.cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:start}
+.question{margin-bottom:24px;color:var(--soft)}
+.answer{white-space:pre-wrap;font-size:1.12rem;line-height:1.85}
+.claim{color:inherit;text-decoration:none;background:var(--b);padding:2px 3px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.claim:hover,.claim:target{outline:2px solid var(--c)}
+.claim sup{color:var(--c);font-weight:700;font-size:.68em;margin-left:3px;line-height:0}
+.paper{background:var(--paper);padding:30px 26px 40px;--z:10px;
+-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--z)*2) var(--z) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat;
+mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--z)*2) var(--z) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat}
+.paper ol{list-style:none;margin:0;padding:0}
+.paper>ol>li{padding:20px 0;border-top:2px dashed var(--line);display:grid;gap:9px;font-size:.95rem;line-height:1.5}
+.paper>ol>li:target{background:color-mix(in srgb,var(--b) 35%,transparent);box-shadow:0 0 0 10px color-mix(in srgb,var(--b) 35%,transparent)}
+h3{display:flex;align-items:center;gap:9px;font-size:1rem;color:var(--c)}
+.mark{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;font-size:.85rem}
+.back{margin-left:auto;color:var(--soft);text-decoration:none;font:600 .9rem ui-monospace,Consolas,monospace;padding:2px 8px}
+.said{color:var(--soft)}
+.fix{font-size:1.02rem}
+.source{display:grid;gap:6px;margin-top:4px}
+blockquote{font:.88rem/1.55 ui-monospace,Consolas,monospace;background:var(--desk);padding:10px 12px;border-radius:4px}
+small{color:var(--soft);font-size:.82rem}
+code{font-size:.85em}
+.go{color:var(--ink);font-weight:600;justify-self:start;text-underline-offset:3px}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+footer{margin-top:44px;color:var(--soft);font-size:.88rem;max-width:70ch}
+@media(max-width:820px){main{padding:28px 16px 48px}.cols{grid-template-columns:minmax(0,1fr)}.paper{padding:24px 18px 34px}}
+</style>
+</head>
+<body>
+<main>
+<h1>${escapeHtml(headline)}</h1>
+<ul class="tally">
+${result.totals.false ? `<li class="bad">✕ ${result.totals.false} ${t.false.toLowerCase()}</li>` : ''}
+${brokenSource ? `<li class="bad">✕ ${brokenSource} ${t['broken-source'].toLowerCase()}</li>` : ''}
+<li class="maybe">? ${unverified} ${t.unverified.toLowerCase()}</li>
+<li class="ok">✓ ${supported} ${t.supported.toLowerCase()}</li>
+</ul>
+<div class="cols">
+<section>
+${result.question ? `<h2>${t.question}</h2><p class="question">${escapeHtml(result.question)}</p>` : ''}
+<h2>${t.answer}</h2>
+<div class="answer">${answerHtml(result, t)}</div>
+</section>
+<section class="paper">
+<h2>${t.proof}</h2>
+<ol>
+${result.claims.map((c, i) => claimHtml(c, i, t)).join('\n')}
+</ol>
+</section>
+</div>
+<footer>${t.footer}</footer>
+</main>
+</body>
+</html>
+`;
+}

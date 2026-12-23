@@ -1,0 +1,13 @@
+{
+  "name": "receipts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Check every claim in an AI answer against real sources",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "test": "node --test tests/receipts.test.mjs",
+    "example": "node skills/receipts/scripts/receipts.mjs report examples/claims.json --out examples/report.html --open"
+  }
+}

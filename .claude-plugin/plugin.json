@@ -1,0 +1,9 @@
+{
+  "name": "receipts",
+  "version": "1.0.0",
+  "description": "Your AI sounds sure. Make it show the receipts: every claim checked against a real source.",
+  "author": { "name": "pm-alexandre", "url": "https://github.com/pm-alexandre" },
+  "repository": "https://github.com/pm-alexandre/receipts",
+  "license": "MIT",
+  "keywords": ["fact-check", "hallucination", "citations", "sources", "verification"]
+}

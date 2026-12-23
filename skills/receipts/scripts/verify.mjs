@@ -1,0 +1,199 @@
+// Opens web pages and checks that a quote is really on them. No dependencies.
+import http from 'node:http';
+import https from 'node:https';
+import dns from 'node:dns';
+import net from 'node:net';
+import zlib from 'node:zlib';
+
+const MAX_BYTES = 8 * 1024 * 1024;
+const TIMEOUT_MS = 20_000;
+const MAX_REDIRECTS = 6;
+export const MIN_QUOTE = 15;
+
+// ---------- network safety: URLs come from AI text, so never touch the local network ----------
+
+const blocked = new net.BlockList();
+for (const [ip, bits] of [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16],
+  ['172.16.0.0', 12], ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
+  ['224.0.0.0', 4], ['240.0.0.0', 4],
+]) blocked.addSubnet(ip, bits, 'ipv4');
+
+export function isPublicAddress(ip) {
+  const family = net.isIP(ip);
+  if (family === 4) return !blocked.check(ip, 'ipv4');
+  // Global unicast is 2000::/3. 6to4 (2002::) and Teredo/ORCHID (2001:0-1ff::) can wrap private IPv4.
+  if (family === 6) return /^[23][0-9a-f]{3}:/i.test(ip) && !/^(2002:|2001:(0{0,3}[0-9a-f]?|0?1[0-9a-f]{2}):)/i.test(ip);
+  return false;
+}
+
+class CheckError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+
+// Runs inside the connection itself, so the address checked is the address used.
+function safeLookup(hostname, options, callback) {
+  dns.lookup(hostname, { ...options, all: true }, (err, list) => {
+    if (err) return callback(err);
+    const ok = list.filter((a) => isPublicAddress(a.address));
+    if (!ok.length) return callback(new CheckError('refused', 'private network address'));
+    if (options.all) return callback(null, ok);
+    callback(null, ok[0].address, ok[0].family);
+  });
+}
+
+function requestOnce(url, signal) {
+  return new Promise((resolve, reject) => {
+    const host = url.hostname.replace(/^\[|\]$/g, '');
+    if (!/^https?:$/.test(url.protocol)) return reject(new CheckError('refused', 'not a web address'));
+    if (net.isIP(host) && !isPublicAddress(host)) return reject(new CheckError('refused', 'private network address'));
+    const lib = url.protocol === 'https:' ? https : http;
+    const req = lib.get(url, {
+      lookup: safeLookup,
+      signal,
+      headers: {
+        'user-agent': 'Mozilla/5.0 (compatible; receipts-skill/1.0)',
+        accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5',
+        'accept-language': 'en,*;q=0.5',
+        'accept-encoding': 'gzip, deflate, br',
+      },
+    }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+        res.destroy();
+        return resolve({ status: res.statusCode, location: res.headers.location });
+      }
+      const encoding = (res.headers['content-encoding'] || '').toLowerCase();
+      const decoder = encoding === 'gzip' || encoding === 'deflate' ? zlib.createUnzip()
+        : encoding === 'br' ? zlib.createBrotliDecompress() : null;
+      const stream = decoder ? res.pipe(decoder) : res;
+      const chunks = [];
+      let size = 0;
+      const finish = () => resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) });
+      stream.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > MAX_BYTES) { res.destroy(); return reject(new CheckError('unreadable', 'page is too large')); }
+        chunks.push(chunk);
+      });
+      stream.on('end', finish);
+      stream.on('error', reject);
+      res.on('error', reject);
+    });
+    req.on('error', reject);
+  });
+}
+
+// ---------- text ----------
+
+const ENTITIES = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', ndash: '–', mdash: '—', lsquo: '‘', rsquo: '’',
+  ldquo: '“', rdquo: '”', laquo: '«', raquo: '»', hellip: '…', shy: '', thinsp: ' ', ensp: ' ', emsp: ' ',
+  eacute: 'é', egrave: 'è', ecirc: 'ê', euml: 'ë', agrave: 'à', acirc: 'â', auml: 'ä', aacute: 'á', aring: 'å',
+  ccedil: 'ç', ocirc: 'ô', ouml: 'ö', oacute: 'ó', ugrave: 'ù', ucirc: 'û', uuml: 'ü', uacute: 'ú', icirc: 'î',
+  iuml: 'ï', iacute: 'í', ntilde: 'ñ', oelig: 'œ', aelig: 'æ', szlig: 'ß', Eacute: 'É', Egrave: 'È', Agrave: 'À',
+  Ccedil: 'Ç', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', euro: '€', pound: '£', deg: '°', times: '×', middot: '·', bull: '•',
+};
+
+function decodeEntities(text) {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (whole, name) => {
+    if (name[0] !== '#') return ENTITIES[name] ?? whole;
+    const code = /^#x/i.test(name) ? parseInt(name.slice(2), 16) : parseInt(name.slice(1), 10);
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : ' ';
+  });
+}
+
+export function htmlToText(html) {
+  return decodeEntities(html
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<(script|style|noscript|template|svg|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
+    .replace(/<sup\b[^>]*class="[^"]*reference[^"]*"[^>]*>[\s\S]*?<\/sup>/gi, '')
+    // Inline tags can sit in the middle of a word; every other tag separates words.
+    .replace(/<\/?(a|abbr|b|bdi|cite|code|em|font|i|mark|q|s|small|span|strong|sub|sup|time|u|wbr)\b[^>]*>/gi, '')
+    .replace(/<[^>]+>/g, ' '))
+    .replace(/\s+/g, ' ').trim();
+}
+
+// Ignores differences nobody would call a misquote: case, curly quotes, dash style, spacing.
+export function normalize(text) {
+  return text.normalize('NFKC').toLowerCase()
+    .replace(/[\u00ad\u200b-\u200f\u2060\ufeff]/g, '')
+    .replace(/[‘’‚‛′`]/g, "'")
+    .replace(/[“”„‟″«»]/g, '"')
+    .replace(/[‐‑‒–—―−]/g, '-')
+    .replace(/\s+/g, ' ')
+    .replace(/" /g, '"').replace(/ "/g, '"')
+    .replace(/ ([.,;:!?)\]])/g, '$1')
+    .trim();
+}
+
+export function containsQuote(pageText, quote) {
+  const needle = normalize(quote).replace(/^["']+|["']+$/g, '');
+  if (needle.length < MIN_QUOTE) return false;
+  const page = normalize(pageText);
+  const word = /[\p{L}\p{N}]/u;
+  // Whole words only: "1 million people died" must not match inside "21 million people died".
+  // Scripts written without spaces have no word edges to check.
+  const spaced = (c) => c && word.test(c) && !/[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}]/u.test(c);
+  for (let at = page.indexOf(needle); at !== -1; at = page.indexOf(needle, at + 1)) {
+    const before = page[at - 1];
+    const after = page[at + needle.length];
+    const cutsNumber = (/\d/.test(needle[0]) && /[.,]/.test(before ?? '') && /\d/.test(page[at - 2] ?? ''))
+      || (/\d$/.test(needle) && /[.,]/.test(after ?? '') && /\d/.test(page[at + needle.length + 1] ?? ''));
+    if (!cutsNumber && !(spaced(before) && spaced(needle[0])) && !(spaced(after) && spaced(needle.at(-1)))) return true;
+  }
+  return false;
+}
+
+// ---------- pages ----------
+
+function decodeBody(body, contentType) {
+  const label = /charset=["']?([\w-]+)/i.exec(contentType)?.[1]
+    ?? /<meta[^>]+charset=["']?([\w-]+)/i.exec(body.subarray(0, 4096).toString('latin1'))?.[1] ?? 'utf-8';
+  try { return new TextDecoder(label).decode(body); } catch { return new TextDecoder().decode(body); }
+}
+
+/**
+ * status: ok | missing (the page or site does not exist) | blocked (the site refuses robots)
+ *       | unreadable (PDF, image, empty page) | refused (unsafe address) | error (temporary)
+ */
+export async function openPage(address) {
+  let url;
+  try { url = new URL(address); } catch { return { status: 'refused', detail: 'not a valid address', text: '' }; }
+  const signal = AbortSignal.timeout(TIMEOUT_MS);
+  try {
+    for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      const res = await requestOnce(url, signal);
+      if (res.location) { url = new URL(res.location, url); continue; }
+      const code = res.status;
+      if (code === 404 || code === 410) return { status: 'missing', detail: `HTTP ${code}`, text: '' };
+      if ([401, 402, 403, 405, 406, 418, 429, 451, 503, 999].includes(code)) return { status: 'blocked', detail: `HTTP ${code}`, text: '' };
+      if (code < 200 || code >= 300) return { status: 'error', detail: `HTTP ${code}`, text: '' };
+      const type = (res.headers['content-type'] || 'text/html').toLowerCase();
+      if (!/text\/|html|xml|json/.test(type)) return { status: 'unreadable', detail: type.split(';')[0], text: '' };
+      const raw = decodeBody(res.body, type);
+      const text = /html|xml/.test(type) ? htmlToText(raw) : raw;
+      const title = decodeEntities(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw)?.[1] ?? '').replace(/\s+/g, ' ').trim();
+      if (!text.trim()) return { status: 'unreadable', detail: 'empty page', text: '', title };
+      return { status: 'ok', detail: `HTTP ${code}`, text, title, finalUrl: url.href };
+    }
+    return { status: 'error', detail: 'too many redirects', text: '' };
+  } catch (err) {
+    if (err instanceof CheckError) return { status: err.status, detail: err.message, text: '' };
+    if (err.code === 'ENOTFOUND') return { status: 'missing', detail: 'site not found', text: '' };
+    if (err.name === 'TimeoutError' || err.name === 'AbortError') return { status: 'error', detail: 'timed out', text: '' };
+    return { status: 'error', detail: err.code || err.message, text: '' };
+  }
+}
+
+/** Opens each distinct page once, at most `limit` at a time. */
+export async function openAll(addresses, open = openPage, limit = 6) {
+  const queue = [...new Set(addresses)];
+  const pages = new Map();
+  await Promise.all(Array.from({ length: Math.min(limit, queue.length) }, async () => {
+    for (let a = queue.shift(); a !== undefined; a = queue.shift()) pages.set(a, await open(a));
+  }));
+  // ENOTFOUND is also what being offline looks like: without one working page, prove nothing.
+  if (![...pages.values()].some((p) => /^HTTP/.test(p.detail))) {
+    for (const p of pages.values()) if (p.detail === 'site not found') p.status = 'error';
+  }
+  return pages;
+}

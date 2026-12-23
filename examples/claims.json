@@ -1,0 +1,20 @@
+{
+  "lang": "en",
+  "question": "Give me some surprising facts to open my talk.",
+  "answer": "Here are six facts to wake up your audience:\n\n1. Marie Curie was the first woman to win a Nobel Prize.\n2. The Great Wall of China is easy to see from space with the naked eye.\n3. An octopus has three hearts.\n4. Goldfish only remember things for three seconds.\n5. The average adult makes 35,000 decisions a day.\n6. Audiences forget 90% of a talk within a week (source: https://doi.org/10.1038/s41586-2021-99999-9).\n\nPick two or three, and pause after each one.",
+  "claims": [
+    { "text": "Marie Curie was the first woman to win a Nobel Prize", "verdict": "supported",
+      "sources": [{ "url": "https://en.wikipedia.org/wiki/Marie_Curie", "quote": "Curie was the first woman to win a Nobel Prize, the first person to win a Nobel Prize twice." }] },
+    { "text": "The Great Wall of China is easy to see from space with the naked eye", "verdict": "false",
+      "correction": "From orbit it is very hard or impossible to see without a powerful lens.",
+      "sources": [{ "url": "https://www.nasa.gov/image-article/great-wall/", "quote": "the wall isn't visible from the moon, and is difficult or impossible to see from Earth orbit without the high-powered lenses used for this photo" }] },
+    { "text": "An octopus has three hearts", "verdict": "supported",
+      "sources": [{ "url": "https://en.wikipedia.org/wiki/Octopus", "quote": "They have three hearts; a systemic or main heart that circulates blood around the body and two branchial or gill hearts" }] },
+    { "text": "Goldfish only remember things for three seconds", "verdict": "false",
+      "correction": "They remember for months.",
+      "sources": [{ "url": "https://en.wikipedia.org/wiki/Goldfish", "quote": "Goldfish have a memory span of at least three months" }] },
+    { "text": "The average adult makes 35,000 decisions a day", "verdict": "unverified",
+      "note": "Widely repeated, but no study behind the number could be found." },
+    { "text": "Audiences forget 90% of a talk within a week (source: https://doi.org/10.1038/s41586-2021-99999-9)", "verdict": "unverified" }
+  ]
+}

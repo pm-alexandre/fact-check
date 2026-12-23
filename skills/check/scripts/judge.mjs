@@ -81,6 +81,7 @@ export function judge(input, pages, file = null) {
 
     const sources = (claim.sources ?? []).map((s) => checkSource(s, pages.get(s.url)));
     const deadLinks = linksIn(claim.text).filter((u) => pages.get(u)?.status === 'missing');
+    const retractedLinks = linksIn(claim.text).filter((u) => pages.get(u)?.retracted);
     const proven = sources.some((s) => s.confirmed);
     let verdict = claim.verdict;
     let downgraded = false;
@@ -89,14 +90,14 @@ export function judge(input, pages, file = null) {
     // The claim itself can still be true: a confirmed quote elsewhere replaces the dead source.
     if (deadLinks.length && verdict !== 'false') { verdict = verdict === 'supported' ? 'replaced-source' : 'broken-source'; downgraded = false; }
     return {
-      text, start, end: start + text.length, verdict, proposed: claim.verdict, downgraded, deadLinks, sources,
+      text, start, end: start + text.length, verdict, proposed: claim.verdict, downgraded, deadLinks, retractedLinks, sources,
       note: claim.note ?? '',
       // An unproven correction would be one more unverified AI claim.
       correction: verdict === 'false' ? claim.correction : '',
     };
   }).sort((a, b) => a.start - b.start);
 
-  const links = linksIn(input.answer).map((url) => ({ url, status: pages.get(url)?.status ?? 'not-opened', detail: pages.get(url)?.detail ?? '' }));
+  const links = linksIn(input.answer).map((url) => ({ url, status: pages.get(url)?.status ?? 'not-opened', detail: pages.get(url)?.detail ?? '', ...(pages.get(url)?.retracted && { retracted: true }) }));
   const count = (v) => claims.filter((c) => c.verdict === v).length;
   return {
     question: input.question ?? '', lang: input.lang === 'fr' ? 'fr' : 'en', kind: input.kind === 'document' || file ? 'document' : 'answer',

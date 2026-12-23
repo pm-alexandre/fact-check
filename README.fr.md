@@ -96,6 +96,12 @@ Parce que tu obtiens un deuxième avis de la même IA. Ici, c'est un petit progr
 
 Il ouvre aussi tous les liens de la réponse : les références inventées se voient. Quand une référence n'existe pas, ton IA en cherche une vraie qui tranche la question, et celle-ci doit passer le même contrôle.
 
+## Testé sur des affirmations dont on connaît la réponse
+
+Quatre sessions Claude séparées ont vérifié [40 affirmations](benchmark/key.json) sans le corrigé : faits exacts, confusions courantes, chiffres périmés, références inventées, une étude rétractée, et des affirmations que personne ne peut prouver. Les 40 verdicts étaient justes (décembre 2026).
+
+Ça ne veut pas dire « fiable à 100 % ». Quarante affirmations, c'est peu, l'auteur de l'outil les a aussi écrites, chacune n'a été vérifiée qu'une fois, et seul Claude a été testé. Les consignes ont été ajustées entre les tests et après. Si tu trouves une affirmation sur laquelle il se trompe, [signale-la](https://github.com/pm-alexandre/fact-check/issues).
+
 ## Ce qu'il ne peut pas faire
 
 - **Une vraie citation peut être mal comprise.** Le programme prouve que le passage existe. C'est ton IA qui décide qu'il tranche la question. Le passage est toujours affiché, pour que tu puisses juger.

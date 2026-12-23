@@ -99,6 +99,12 @@ Because you get another opinion from the same AI. Here, a small program has the 
 
 It also opens every link in the answer, so invented references show up. When a reference is dead, your AI looks for a real one that settles the claim, and that one must pass the same check.
 
+## Tested on claims with known answers
+
+Four separate Claude sessions checked [40 claims](benchmark/key.json) without the answer key: true facts, common mix-ups, outdated figures, invented references, a retracted study, and claims nobody can prove. All 40 verdicts were right (December 2026).
+
+Don't read that as "100% reliable". Forty claims are few, the author of the tool also wrote them, each was run once, and only Claude was tested. The instructions were adjusted between and after the runs. If you find a claim it gets wrong, please [open an issue](https://github.com/pm-alexandre/fact-check/issues).
+
 ## What it can't do
 
 - **A real quote can be misread.** The program proves that the passage exists. Your AI decides that it settles the claim. The passage is always shown, so you can judge.

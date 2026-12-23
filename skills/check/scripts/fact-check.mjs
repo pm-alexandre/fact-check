@@ -65,6 +65,7 @@ async function report(args) {
     claims: result.claims.map((c) => ({
       text: c.text, verdict: c.verdict, ...(c.downgraded && { downgradedFrom: c.proposed }),
       ...(c.deadLinks.length && { deadLinks: c.deadLinks }),
+      ...(c.retractedLinks.length && { retractedLinks: c.retractedLinks }),
       sources: c.sources.map((s) => ({ url: s.url, confirmed: s.confirmed, ...(s.doi && { doi: s.doi }), ...(s.reason && { reason: s.reason }) })),
     })),
     links: result.links,

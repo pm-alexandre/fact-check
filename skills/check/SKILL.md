@@ -39,12 +39,12 @@ Search the web for each claim, and look for what would prove it wrong as hard as
 
 - Prefer the primary source: the study, the law, the official docs, the organisation itself.
 - Prefer normal web pages. The program cannot read PDFs, or pages that block robots or need JavaScript.
-- For health and biology, PubMed (`https://pubmed.ncbi.nlm.nih.gov/<number>/`) and PMC pages work, also when the publisher's site is blocked. The program refuses a study that PubMed lists as retracted.
+- For health and biology, PubMed (`https://pubmed.ncbi.nlm.nih.gov/<number>/`) and PMC pages work, also when the publisher's site is blocked. The program refuses a study that PubMed lists as retracted. When the claim itself cites such a study, look for other evidence; without any, propose `unverified`.
 - Copy one continuous passage of at least 15 characters, exactly as the page has it, in the page's own language. Never join pieces, shorten with "...", translate, or fix a typo.
 - The passage must settle the claim by itself. A page about the same subject proves nothing. When the proof stands in two places, give each one as its own entry in `sources`, even on the same page.
 - For "never", "only" or "the first", you need a passage that says so, or one counterexample. Not having found any is not proof.
 - For a reference, check that it exists **and** says what the answer claims it says.
-- When a cited source does not exist, still settle the claim: search for another source that proves or contradicts it, and give that one in `sources`. A fake reference does not make the fact false. Keep the dead address inside the claim's `text`, so the program can link the two. If nothing settles it, propose `unverified`: the program turns it into `broken-source`.
+- When a cited source does not exist, still settle the claim: search for another source that proves or contradicts it, and give that one in `sources`, with the verdict `supported` or `false`. A fake reference does not make the fact false. Keep the dead address inside the claim's `text`, so the program can link the two. If nothing settles it, propose `unverified`: the program turns it into `broken-source`.
 
 See the text of a page exactly as the program sees it, or the parts around a word, and copy the passage from there. Then test a passage when in doubt:
 
@@ -82,7 +82,7 @@ Write JSON to a temporary folder, not to the user's project:
 - `correction` says only what your quotes prove. A detail that no quote covers, such as an extra name or date, needs its own source or stays out.
 - `supported`: the passage says the same thing, including the number, the date and the scope.
 - `false`: the passage contradicts the claim. Finding nothing does not make a claim false.
-- `unverified`: anything else. This is a normal, honest result. Never stretch a passage to avoid it.
+- `unverified`: anything else, predictions included. This is a normal, honest result. Never stretch a passage to avoid it.
 - Claims must not overlap.
 
 ## 5. Make the report

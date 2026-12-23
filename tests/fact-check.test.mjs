@@ -125,6 +125,10 @@ test('a retracted study proves nothing', () => {
     new Map([['https://p.org', { ...ok('In this trial tea was shown to cure flu.'), retracted: true }]]));
   assert.equal(claims[0].verdict, 'unverified');
   assert.equal(claims[0].sources[0].reason, 'retracted');
+  const cited = judge({ answer: 'Tea cures flu (https://p.org).', claims: [{ text: 'Tea cures flu (https://p.org)', verdict: 'unverified' }] },
+    new Map([['https://p.org', { ...ok('Tea cures flu.'), retracted: true }]]));
+  assert.deepEqual(cited.claims[0].retractedLinks, ['https://p.org']);
+  assert.ok(renderReport(cited).includes('was retracted, so it proves nothing'));
 });
 
 test('the DOI of a source is read from its metadata or address, never from its text', () => {

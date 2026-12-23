@@ -47,7 +47,7 @@ const STRINGS = {
     tallyUnproven: 'without proof', tallyReplaced: 'true with a dead source', noOther: 'No other source was confirmed either.', realSource: 'A real source:',
     unverified: 'No proof found',
     instead: 'Instead', open: 'See it on the page', copy: 'Copy', copied: 'Copied ✓', confirmed: 'Quote found on the page',
-    deadLink: 'This address leads nowhere:',
+    deadLink: 'This address leads nowhere:', retractedLink: 'The study cited here was retracted, so it proves nothing:',
     reasons: {
       'quote-not-found': 'The quote is not on this page.', 'quote-too-short': 'The quote is too short to prove anything.',
       missing: 'This page does not exist.', blocked: 'This site refuses automatic checks.',
@@ -76,7 +76,7 @@ const STRINGS = {
     tallyUnproven: 'sans preuve', tallyReplaced: 'vrai mais source inexistante', noOther: 'Aucune autre source n’a pu être confirmée non plus.', realSource: 'Une vraie source :',
     unverified: 'Aucune preuve trouvée',
     instead: 'En réalité', open: 'Voir sur la page', copy: 'Copier', copied: 'Copié ✓', confirmed: 'Citation trouvée sur la page',
-    deadLink: 'Cette adresse ne mène nulle part :',
+    deadLink: 'Cette adresse ne mène nulle part :', retractedLink: 'L’étude citée ici a été rétractée, elle ne prouve donc rien :',
     reasons: {
       'quote-not-found': 'La citation n’est pas sur cette page.', 'quote-too-short': 'La citation est trop courte pour prouver quoi que ce soit.',
       missing: 'Cette page n’existe pas.', blocked: 'Ce site refuse les vérifications automatiques.',
@@ -155,7 +155,8 @@ ${doiHtml(s.doi, t)}
 
 function claimHtml(c, i, t) {
   const kind = KIND[c.verdict];
-  const dead = c.deadLinks.map((u) => `<p>${t.deadLink} <code>${escapeHtml(u)}</code></p>`).join('');
+  const dead = c.deadLinks.map((u) => `<p>${t.deadLink} <code>${escapeHtml(u)}</code></p>`).join('')
+    + c.retractedLinks.map((u) => `<p><b>${t.retractedLink}</b> <code>${escapeHtml(u)}</code></p>`).join('');
   // Confirmed quotes first; failed attempts only matter when nothing was confirmed.
   const confirmed = c.sources.filter((s) => s.confirmed);
   const shown = confirmed.length ? confirmed : c.sources;

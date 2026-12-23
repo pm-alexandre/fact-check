@@ -143,6 +143,35 @@ export function containsQuote(pageText, quote) {
   return false;
 }
 
+// ---------- DOI ----------
+
+function cleanDoi(value) {
+  let s = decodeEntities(String(value ?? '')).trim();
+  try { s = decodeURIComponent(s); } catch { /* keep as is */ }
+  return /^(?:https?:\/\/(?:dx\.)?doi\.org\/|doi:\s*)?(10\.\d{4,9}\/[^\s"<>?#]+)$/i.exec(s)?.[1].replace(/[.,;]+$/, '') ?? '';
+}
+
+/** The DOI of the page itself. Never read from its text, which is full of other papers' DOIs. */
+export function findDoi(html, ...urls) {
+  const metas = (html.match(/<meta\b[^>]*>/gi) ?? []).map((tag) => {
+    const attr = (name) => new RegExp(`\\s${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag)?.slice(1).find((v) => v !== undefined) ?? '';
+    return [(attr('name') || attr('property')).toLowerCase(), attr('content')];
+  });
+  for (const key of ['citation_doi', 'prism.doi', 'bepress_citation_doi', 'dc.identifier', 'dc.identifier.doi']) {
+    for (const [name, content] of metas) if (name === key && cleanDoi(content)) return cleanDoi(content);
+  }
+  for (const address of urls.filter(Boolean)) {
+    if (/^https?:\/\/(dx\.)?doi\.org\//i.test(address)) return cleanDoi(address.split(/[?#]/)[0]);
+    // arXiv gives every paper a DOI built from its number.
+    const arxiv = /^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|html|pdf)\/(\d{4}\.\d{4,5})/i.exec(address);
+    if (arxiv) return `10.48550/arXiv.${arxiv[1]}`;
+    // Publishers that put the DOI of the page in its address: Springer, Wiley, Science, ACM, Taylor & Francis...
+    const inPath = /^https?:\/\/(?:link\.springer\.com\/(?:article|book|chapter|referencework|referenceworkentry)|[^/]+\/doi(?:\/(?:abs|full|book|epdf|pdf|epub))?)\/(10\.[^?#]+)/i.exec(address);
+    if (inPath) return cleanDoi(inPath[1].replace(/\/$/, ''));
+  }
+  return '';
+}
+
 // ---------- pages ----------
 
 function decodeBody(body, contentType) {
@@ -156,6 +185,15 @@ function decodeBody(body, contentType) {
  *       | unreadable (PDF, image, empty page) | refused (unsafe address) | error (temporary)
  */
 export async function openPage(address) {
+  const page = await loadPage(address);
+  // A blocked page still has a DOI when its address gives one. A missing page does not.
+  return page.doi || page.status === 'missing' ? page : { ...page, doi: findDoi('', address, page.finalUrl) };
+}
+
+// "Are you a robot?" pages answer 200 like a normal page.
+const ROBOT_CHECK = /client challenge|checking your browser|just a moment|captcha|cookies must be enabled|enable javascript and cookies|verify(?:ing)? (?:that )?you are (?:a )?human/i;
+
+async function loadPage(address) {
   let url;
   try { url = new URL(address); } catch { return { status: 'refused', detail: 'not a valid address', text: '' }; }
   const signal = AbortSignal.timeout(TIMEOUT_MS);
@@ -173,7 +211,8 @@ export async function openPage(address) {
       const text = /html|xml/.test(type) ? htmlToText(raw) : raw;
       const title = decodeEntities(/<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw)?.[1] ?? '').replace(/\s+/g, ' ').trim();
       if (!text.trim()) return { status: 'unreadable', detail: 'empty page', text: '', title };
-      return { status: 'ok', detail: `HTTP ${code}`, text, title, finalUrl: url.href };
+      if (text.length < 1500 && ROBOT_CHECK.test(`${title} ${text}`)) return { status: 'blocked', detail: 'robot check', text: '', title: '', finalUrl: url.href };
+      return { status: 'ok', detail: `HTTP ${code}`, text, title, finalUrl: url.href, doi: findDoi(/html|xml/.test(type) ? raw : '', address, url.href) };
     }
     return { status: 'error', detail: 'too many redirects', text: '' };
   } catch (err) {
@@ -192,7 +231,7 @@ export async function openAll(addresses, open = openPage, limit = 6) {
     for (let a = queue.shift(); a !== undefined; a = queue.shift()) pages.set(a, await open(a));
   }));
   // ENOTFOUND is also what being offline looks like: without one working page, prove nothing.
-  if (![...pages.values()].some((p) => /^HTTP/.test(p.detail))) {
+  if (![...pages.values()].some((p) => /^HTTP|^robot check/.test(p.detail))) {
     for (const p of pages.values()) if (p.detail === 'site not found') p.status = 'error';
   }
   return pages;

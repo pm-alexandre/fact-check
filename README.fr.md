@@ -32,7 +32,7 @@ Tu retrouves la même réponse, surlignée :
 
 **Fausse source, mais fait réel ?** Le lien mort est barré et une vraie source prend sa place.
 
-Clique sur une source : ton navigateur va directement au passage, s'il gère les liens vers du texte.
+Clique sur une source : ton navigateur va directement au passage, s'il gère les liens vers du texte. Quand la source est un article ou un livre qui a un DOI, il est affiché aussi, prêt à copier.
 
 Ça marche aussi sur un texte venu de ChatGPT, de Gemini ou d'ailleurs : `/fact:check` suivi du texte. La page de résultat existe en français et en anglais.
 

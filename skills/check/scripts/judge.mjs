@@ -61,7 +61,7 @@ export function urlsToOpen(input) {
 }
 
 function checkSource(source, page) {
-  const base = { url: source.url, quote: source.quote, title: page.title || source.title || '' };
+  const base = { url: source.url, quote: source.quote, title: page.title || source.title || '', doi: page.doi || '' };
   if (page.status !== 'ok') return { ...base, confirmed: false, reason: page.status, detail: page.detail };
   if (normalize(source.quote).length < MIN_QUOTE) return { ...base, confirmed: false, reason: 'quote-too-short' };
   const confirmed = containsQuote(page.text, source.quote);

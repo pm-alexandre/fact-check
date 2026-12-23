@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { containsQuote, htmlToText, isPublicAddress, openAll, openPage } from '../skills/check/scripts/verify.mjs';
+import { containsQuote, findDoi, htmlToText, isPublicAddress, openAll, openPage } from '../skills/check/scripts/verify.mjs';
 import { judge, linksIn, urlsToOpen, validate } from '../skills/check/scripts/judge.mjs';
 import { inspectFile } from '../skills/check/scripts/inspect.mjs';
 import { quoteLink, renderReport } from '../skills/check/scripts/report.mjs';
@@ -94,6 +94,24 @@ test('a dead source is replaced when another one proves the claim', () => {
   // The replacement needs a confirmed quote like everything else.
   assert.equal(run({ ...claim, sources: [{ url: 'https://p.org', quote: 'Paris has thirty-seven bridges' }] }).claims[0].verdict, 'broken-source');
   assert.equal(run({ ...claim, verdict: 'false', correction: 'x' }).claims[0].verdict, 'false');
+});
+
+test('the DOI of a source is read from its metadata or address, never from its text', () => {
+  assert.equal(findDoi('<meta name="citation_doi" content="doi:10.1038/171737a0">'), '10.1038/171737a0');
+  assert.equal(findDoi("<meta content='https://doi.org/10.3390/en17184753' name='dc.identifier'/>"), '10.3390/en17184753');
+  assert.equal(findDoi('<meta name="dc.identifier" content="ISBN 123"><p>See doi:10.1038/171737a0</p>', 'https://a.org/10.1038/171737a0'), '');
+  assert.equal(findDoi('', 'https://doi.org/10.1016/S0140-6736(97)11096-0?x=1'), '10.1016/S0140-6736(97)11096-0');
+  assert.equal(findDoi('', 'https://arxiv.org/abs/1706.03762v7'), '10.48550/arXiv.1706.03762');
+  assert.equal(findDoi('', 'https://link.springer.com/book/10.1007/978-0-387-84858-7'), '10.1007/978-0-387-84858-7');
+  assert.equal(findDoi('', 'https://www.science.org/doi/full/10.1126/science.1058040?x=1'), '10.1126/science.1058040');
+});
+
+test('the report shows the DOI only when there is one', () => {
+  const run = (doi) => renderReport(judge({ answer: 'Rome is old', claims: [{ text: 'Rome is old', verdict: 'supported', sources: [{ url: 'https://p.org', quote: 'Rome was founded long ago' }] }] },
+    new Map([['https://p.org', { ...ok('Rome was founded long ago'), doi }]])));
+  assert.ok(run('10.1000/a<b').includes('href="https://doi.org/10.1000/a%3Cb"'));
+  assert.ok(!run('10.1000/a<b').includes('a<b'));
+  assert.ok(!run('').includes('class="doi"'));
 });
 
 test('bad input is explained', () => {

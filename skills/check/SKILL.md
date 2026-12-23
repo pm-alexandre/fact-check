@@ -93,7 +93,7 @@ Without Node.js, tell the user that the quotes could not be confirmed by the pro
 
 ## 6. Tell the user
 
-Start with what is wrong and the correction, then sources that do not exist (with the real source when you found one), then what has no proof, then the count of proven claims and the path of the report. Use the program's final verdicts, not the ones you proposed. If you wrote the answer, own the mistakes plainly.
+Start with what is wrong and the correction, then sources that do not exist (with the real source when you found one), then what has no proof, then the count of proven claims and the path of the report. When the output gives a `doi` for a source, write it next to that source so the user can copy it. Never write a DOI from memory. Use the program's final verdicts, not the ones you proposed. If you wrote the answer, own the mistakes plainly.
 
 ## Articles and papers
 

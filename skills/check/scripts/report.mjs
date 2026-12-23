@@ -108,13 +108,20 @@ function answerHtml(result, t) {
   return html + escapeHtml(result.answer.slice(at));
 }
 
+function doiHtml(doi) {
+  if (!doi) return '';
+  const href = `https://doi.org/${doi.split('/').map(encodeURIComponent).join('/')}`;
+  return `<p class="doi">DOI <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(doi)}</a></p>`;
+}
+
 function sourceHtml(s, t) {
   const name = escapeHtml(s.title || hostOf(s.url));
   if (!s.confirmed) {
-    return `<div class="source off"><p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${escapeHtml(t.reasons[s.reason] ?? s.reason)}</small></p></div>`;
+    return `<div class="source off"><p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${escapeHtml(t.reasons[s.reason] ?? s.reason)}</small></p>${doiHtml(s.doi)}</div>`;
   }
   return `<div class="source"><blockquote>${escapeHtml(s.quote)}</blockquote>
 <p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${t.confirmed}</small></p>
+${doiHtml(s.doi)}
 <a class="go" href="${escapeHtml(quoteLink(s.url, s.quote))}" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></div>`;
 }
 
@@ -203,6 +210,7 @@ h3{display:flex;align-items:center;gap:9px;font-size:1rem;color:var(--c)}
 blockquote{font:.88rem/1.55 ui-monospace,Consolas,monospace;background:var(--desk);padding:10px 12px;border-radius:4px}
 small{color:var(--soft);font-size:.82rem}
 code{font-size:.85em}
+.doi{font-size:.88rem;color:var(--soft)}.doi a{color:var(--ink);font-family:ui-monospace,Consolas,monospace;user-select:all}
 .go{color:var(--ink);font-weight:600;justify-self:start;text-underline-offset:3px}
 a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 footer{margin-top:44px;color:var(--soft);font-size:.88rem;max-width:70ch}

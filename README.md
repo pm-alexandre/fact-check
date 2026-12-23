@@ -35,7 +35,7 @@ You get the same answer, highlighted:
 
 **Fake source, true fact?** The dead link is struck out and a real source takes its place.
 
-Click a source and your browser jumps to the passage on the page, in browsers that support text links.
+Click a source and your browser jumps to the passage on the page, in browsers that support text links. When a source is a paper or a book with a DOI, the DOI is shown too, ready to copy.
 
 It also works on text from ChatGPT, Gemini or anywhere else: `/fact:check` followed by the text.
 

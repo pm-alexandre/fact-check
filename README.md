@@ -1,12 +1,12 @@
 <div align="center">
 
-# 🧾 Receipts
+# 🔎 Fact Check
 
-**Your AI sounds sure. Make it show the receipts.**
+**Your AI sounds sure. Make it prove it.**
 
 One command checks an AI answer, an article, a document or an image, and shows you what is wrong.
 
-[![tests](https://github.com/pm-alexandre/receipts/actions/workflows/test.yml/badge.svg)](https://github.com/pm-alexandre/receipts/actions/workflows/test.yml)
+[![tests](https://github.com/pm-alexandre/fact-check/actions/workflows/test.yml/badge.svg)](https://github.com/pm-alexandre/fact-check/actions/workflows/test.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 [Français](README.fr.md)
@@ -17,10 +17,14 @@ One command checks an AI answer, an article, a document or an image, and shows y
 
 ## Use it
 
-Your AI answers something. You type:
+Your AI answers something. Just ask:
+
+> Is that true? Check it.
+
+Or type the command:
 
 ```
-/receipts
+/fact:check
 ```
 
 You get the same answer, highlighted:
@@ -33,7 +37,7 @@ You get the same answer, highlighted:
 
 Click a source and your browser jumps to the passage on the page, in browsers that support text links.
 
-It also works on text from ChatGPT, Gemini or anywhere else: `/receipts` followed by the text.
+It also works on text from ChatGPT, Gemini or anywhere else: `/fact:check` followed by the text.
 
 ## What you can check
 
@@ -45,9 +49,9 @@ It also works on text from ChatGPT, Gemini or anywhere else: `/receipts` followe
 | An image or a video | AI labels, editing software, dates and camera found in the file |
 
 ```
-/receipts letter.pdf
-/receipts photo.jpg
-/receipts https://example.com/article
+/fact:check letter.pdf
+/fact:check photo.jpg
+/fact:check https://example.com/article
 ```
 
 For images, videos and documents, you get **clues, not a verdict**. No tool can reliably prove that a picture is real or fake, and this one doesn't pretend to.
@@ -56,17 +60,30 @@ For images, videos and documents, you get **clues, not a verdict**. No tool can 
 
 **Claude Code**
 
+Type these two lines **in the Claude Code message box**, one after the other. They don't work in a normal terminal.
+
 ```
-/plugin marketplace add pm-alexandre/receipts
-/plugin install receipts@receipts
+/plugin marketplace add pm-alexandre/fact-check
+```
+```
+/plugin install fact@fact-check
 ```
 
-As a plugin, the command may appear as `/receipts:receipts`.
+Prefer your terminal? Run this instead:
+
+```
+claude plugin marketplace add pm-alexandre/fact-check
+claude plugin install fact@fact-check
+```
+
+Then start a new conversation.
 
 **Codex, Cursor and other agents that support skills**
 
+Run this in your terminal. The skill is then called `check`.
+
 ```
-npx skills add pm-alexandre/receipts
+npx skills add pm-alexandre/fact-check
 ```
 
 You need [Node.js](https://nodejs.org) 18 or later, and an agent that can search the web. There is no extra API key and nothing else to install.
@@ -100,13 +117,13 @@ The report is a file on your computer. The program has no server and no tracking
 The answer in the demo was written on purpose with popular myths and fake references. The checks are real:
 
 ```
-git clone https://github.com/pm-alexandre/receipts
-cd receipts
+git clone https://github.com/pm-alexandre/fact-check
+cd fact-check
 npm run example
 ```
 
 ## Contribute
 
-Did it get a claim wrong? [Open an issue](https://github.com/pm-alexandre/receipts/issues) with the claim and the source. Those reports are the most useful ones.
+Did it get a claim wrong? [Open an issue](https://github.com/pm-alexandre/fact-check/issues) with the claim and the source. Those reports are the most useful ones.
 
 MIT license.

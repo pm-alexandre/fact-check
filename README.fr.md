@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🧾 Receipts
+# 🔎 Fact Check
 
 **Ton IA a l'air sûre d'elle. Demande-lui les preuves.**
 
@@ -14,10 +14,14 @@ Une commande vérifie une réponse d'IA, un article, un document ou une image, e
 
 ## Utilisation
 
-Ton IA te répond. Tu tapes :
+Ton IA te répond. Demande simplement :
+
+> C'est vrai ? Vérifie.
+
+Ou tape la commande :
 
 ```
-/receipts
+/fact:check
 ```
 
 Tu retrouves la même réponse, surlignée :
@@ -30,7 +34,7 @@ Tu retrouves la même réponse, surlignée :
 
 Clique sur une source : ton navigateur va directement au passage, s'il gère les liens vers du texte.
 
-Ça marche aussi sur un texte venu de ChatGPT, de Gemini ou d'ailleurs : `/receipts` suivi du texte. La page de résultat existe en français et en anglais.
+Ça marche aussi sur un texte venu de ChatGPT, de Gemini ou d'ailleurs : `/fact:check` suivi du texte. La page de résultat existe en français et en anglais.
 
 ## Ce que tu peux vérifier
 
@@ -42,9 +46,9 @@ Clique sur une source : ton navigateur va directement au passage, s'il gère les
 | Une image ou une vidéo | Les étiquettes IA, logiciels de retouche, dates et appareil trouvés dans le fichier |
 
 ```
-/receipts courrier.pdf
-/receipts photo.jpg
-/receipts https://example.com/article
+/fact:check courrier.pdf
+/fact:check photo.jpg
+/fact:check https://example.com/article
 ```
 
 Pour les images, les vidéos et les documents, tu obtiens **des indices, pas un verdict**. Aucun outil ne peut prouver de façon fiable qu'une image est vraie ou fausse, et celui-ci ne prétend pas le faire.
@@ -53,17 +57,30 @@ Pour les images, les vidéos et les documents, tu obtiens **des indices, pas un 
 
 **Claude Code**
 
+Tape ces deux lignes **dans la zone de message de Claude Code**, l'une après l'autre. Elles ne marchent pas dans un terminal normal.
+
 ```
-/plugin marketplace add pm-alexandre/receipts
-/plugin install receipts@receipts
+/plugin marketplace add pm-alexandre/fact-check
+```
+```
+/plugin install fact@fact-check
 ```
 
-Installée comme plugin, la commande peut apparaître sous le nom `/receipts:receipts`.
+Tu préfères le terminal ? Lance plutôt :
+
+```
+claude plugin marketplace add pm-alexandre/fact-check
+claude plugin install fact@fact-check
+```
+
+Ouvre ensuite une nouvelle conversation.
 
 **Codex, Cursor et les autres agents compatibles avec les skills**
 
+Lance ceci dans ton terminal. Le skill s'appelle alors `check`.
+
 ```
-npx skills add pm-alexandre/receipts
+npx skills add pm-alexandre/fact-check
 ```
 
 Il te faut [Node.js](https://nodejs.org) 18 ou plus récent, et un agent capable de chercher sur le web. Pas de clé API en plus, rien d'autre à installer.
@@ -97,13 +114,13 @@ Le résultat est un fichier sur ton ordinateur. Le programme n'a ni serveur ni s
 La réponse de la démo a été écrite exprès avec des idées reçues et de fausses références. Les vérifications, elles, sont réelles :
 
 ```
-git clone https://github.com/pm-alexandre/receipts
-cd receipts
+git clone https://github.com/pm-alexandre/fact-check
+cd fact-check
 npm run example
 ```
 
 ## Contribuer
 
-Il s'est trompé sur une affirmation ? [Ouvre une issue](https://github.com/pm-alexandre/receipts/issues) avec l'affirmation et la source. Ce sont les retours les plus utiles.
+Il s'est trompé sur une affirmation ? [Ouvre une issue](https://github.com/pm-alexandre/fact-check/issues) avec l'affirmation et la source. Ce sont les retours les plus utiles.
 
 Licence MIT.

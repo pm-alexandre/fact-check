@@ -52,7 +52,7 @@ function requestOnce(url, signal) {
       lookup: safeLookup,
       signal,
       headers: {
-        'user-agent': 'Mozilla/5.0 (compatible; receipts-skill/1.0)',
+        'user-agent': 'Mozilla/5.0 (compatible; fact-check-skill/1.0)',
         accept: 'text/html,application/xhtml+xml,text/plain;q=0.9,*/*;q=0.5',
         'accept-language': 'en,*;q=0.5',
         'accept-encoding': 'gzip, deflate, br',

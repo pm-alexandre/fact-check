@@ -2,7 +2,7 @@
 
 const STRINGS = {
   en: {
-    title: 'Receipts',
+    title: '· Fact Check',
     problems: (n) => (n === 1 ? '1 problem in this answer.' : `${n} problems in this answer.`),
     problemsDoc: (n) => (n === 1 ? '1 problem in this document.' : `${n} problems in this document.`),
     clueCount: (n) => (n === 1 ? '1 thing to look at.' : `${n} things to look at.`), noClue: 'No clue found. That does not make it genuine.',
@@ -16,7 +16,7 @@ const STRINGS = {
     },
     allGood: 'Every claim checked has a source.',
     unproven: (n) => (n === 1 ? '1 claim has no proof.' : `${n} claims have no proof.`),
-    question: 'Question', answer: 'The answer', proof: 'The receipts',
+    question: 'Question', answer: 'The answer', proof: 'The proof',
     supported: 'Proven', false: 'Wrong', 'broken-source': 'Source does not exist', 'replaced-source': 'True, but its source does not exist',
     tallyUnproven: 'without proof', tallyReplaced: 'true with a dead source', noOther: 'No other source was confirmed either.', realSource: 'A real source:',
     unverified: 'No proof found',
@@ -30,7 +30,7 @@ const STRINGS = {
     footer: 'Green and red need a quote that a program found word for word on the source page. A real quote can still be read wrongly: open the page when it matters. Text without colour was not checked.',
   },
   fr: {
-    title: 'Receipts',
+    title: '· Fact Check',
     problems: (n) => (n === 1 ? '1 problème dans cette réponse.' : `${n} problèmes dans cette réponse.`),
     problemsDoc: (n) => (n === 1 ? '1 problème dans ce document.' : `${n} problèmes dans ce document.`),
     clueCount: (n) => (n === 1 ? '1 point à regarder.' : `${n} points à regarder.`), noClue: 'Aucun indice trouvé. Ça ne prouve pas que c’est authentique.',

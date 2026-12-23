@@ -1,10 +1,10 @@
 {
-  "name": "receipts",
+  "name": "fact-check",
   "owner": { "name": "pm-alexandre", "url": "https://github.com/pm-alexandre" },
-  "metadata": { "description": "Install Receipts as a Claude Code plugin." },
+  "metadata": { "description": "Install Fact Check as a Claude Code plugin." },
   "plugins": [
     {
-      "name": "receipts",
+      "name": "fact",
       "source": "./",
       "description": "Checks every claim in an AI answer against real sources and shows what is wrong."
     }

@@ -1,13 +1,13 @@
 {
-  "name": "receipts",
-  "version": "1.1.0",
+  "name": "fact-check",
+  "version": "1.2.0",
   "private": true,
   "description": "Check answers, articles, documents, images and videos against real sources",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=18" },
   "scripts": {
-    "test": "node --test tests/receipts.test.mjs",
-    "example": "node skills/receipts/scripts/receipts.mjs report examples/claims.json --out examples/report.html --open"
+    "test": "node --test tests/fact-check.test.mjs",
+    "example": "node skills/check/scripts/fact-check.mjs report examples/claims.json --out examples/report.html --open"
   }
 }

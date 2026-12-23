@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { containsQuote, htmlToText, isPublicAddress, openAll, openPage } from '../skills/receipts/scripts/verify.mjs';
-import { judge, linksIn, urlsToOpen, validate } from '../skills/receipts/scripts/judge.mjs';
-import { inspectFile } from '../skills/receipts/scripts/inspect.mjs';
-import { quoteLink, renderReport } from '../skills/receipts/scripts/report.mjs';
+import { containsQuote, htmlToText, isPublicAddress, openAll, openPage } from '../skills/check/scripts/verify.mjs';
+import { judge, linksIn, urlsToOpen, validate } from '../skills/check/scripts/judge.mjs';
+import { inspectFile } from '../skills/check/scripts/inspect.mjs';
+import { quoteLink, renderReport } from '../skills/check/scripts/report.mjs';
 
 const ok = (text) => ({ status: 'ok', detail: 'HTTP 200', text, title: 'Page' });
 const gone = { status: 'missing', detail: 'HTTP 404', text: '' };
@@ -132,7 +132,7 @@ test('French reports are in French', () => {
 // ---------- files ----------
 
 async function cluesOf(bytes) {
-  const dir = await mkdtemp(path.join(os.tmpdir(), 'receipts-'));
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'fact-check-'));
   try {
     const file = path.join(dir, 'sample');
     await writeFile(file, bytes);

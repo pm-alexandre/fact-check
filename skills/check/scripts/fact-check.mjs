@@ -7,15 +7,15 @@ import { inspectFile } from './inspect.mjs';
 import { judge, urlsToOpen, validate } from './judge.mjs';
 import { renderReport } from './report.mjs';
 
-const HELP = `receipts - check an answer, an article or a file against real sources
+const HELP = `fact-check - check an answer, an article or a file against real sources
 
-  node receipts.mjs report <claims.json> [--out report.html] [--open]
+  node fact-check.mjs report <claims.json> [--out report.html] [--open]
       Opens every source, confirms every quote, writes the report.
 
-  node receipts.mjs quote <url> "<exact quote>"
+  node fact-check.mjs quote <url> "<exact quote>"
       Checks one quote on one page.
 
-  node receipts.mjs inspect <file>
+  node fact-check.mjs inspect <file>
       Reads what an image, video, PDF or Office file says about its origin.
 `;
 
@@ -28,7 +28,7 @@ function openInBrowser(file) {
 }
 
 async function report(args) {
-  let out = 'receipts-report.html';
+  let out = 'fact-check-report.html';
   let open = false;
   let source;
   for (let i = 0; i < args.length; i++) {

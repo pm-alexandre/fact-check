@@ -1,9 +1,9 @@
 {
-  "name": "receipts",
-  "version": "1.1.0",
-  "description": "Your AI sounds sure. Make it show the receipts: checks answers, articles, documents, images and videos.",
+  "name": "fact",
+  "version": "1.2.0",
+  "description": "Your AI sounds sure. Make it prove it. Checks answers, articles, documents, images and videos.",
   "author": { "name": "pm-alexandre", "url": "https://github.com/pm-alexandre" },
-  "repository": "https://github.com/pm-alexandre/receipts",
+  "repository": "https://github.com/pm-alexandre/fact-check",
   "license": "MIT",
   "keywords": ["fact-check", "hallucination", "citations", "sources", "verification"]
 }

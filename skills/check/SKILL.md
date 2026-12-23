@@ -40,9 +40,10 @@ Search the web for each claim, and look for what would prove it wrong as hard as
 - Prefer the primary source: the study, the law, the official docs, the organisation itself.
 - Prefer normal web pages. The program cannot read PDFs, or pages that block robots or need JavaScript.
 - Copy one continuous passage of at least 15 characters, exactly as the page has it, in the page's own language. Never join pieces, shorten with "...", translate, or fix a typo.
-- The passage must settle the claim by itself. A page about the same subject proves nothing.
+- The passage must settle the claim by itself. A page about the same subject proves nothing. When the proof stands in two places, give each one as its own entry in `sources`, even on the same page.
+- For "never", "only" or "the first", you need a passage that says so, or one counterexample. Not having found any is not proof.
 - For a reference, check that it exists **and** says what the answer claims it says.
-- When a cited source does not exist, still settle the claim: search for another source that proves or contradicts it, and give that one in `sources`. A fake reference does not make the fact false. Keep the dead address inside the claim's `text`, so the program can link the two.
+- When a cited source does not exist, still settle the claim: search for another source that proves or contradicts it, and give that one in `sources`. A fake reference does not make the fact false. Keep the dead address inside the claim's `text`, so the program can link the two. If nothing settles it, propose `unverified`: the program turns it into `broken-source`.
 
 Test a passage when in doubt:
 
@@ -75,7 +76,8 @@ Write JSON to a temporary folder, not to the user's project:
 
 - For anything other than an AI answer, add `"kind": "document"`. Then `answer` holds the passages you check, copied exactly, one per line.
 - For a file on disk, add `"file": "<path>"`. The program reads its clues and shows them in the report.
-- `lang` is the language of the report: `en` or `fr`. Write `correction` and `note` in the user's language.
+- `lang` is the language of the report: `en` or `fr`. Write `correction` and `note` in the user's language too. For a text in several languages, use the language the user writes in.
+- `correction` says only what your quotes prove. A detail that no quote covers, such as an extra name or date, needs its own source or stays out.
 - `supported`: the passage says the same thing, including the number, the date and the scope.
 - `false`: the passage contradicts the claim. Finding nothing does not make a claim false.
 - `unverified`: anything else. This is a normal, honest result. Never stretch a passage to avoid it.

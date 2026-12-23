@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import os from 'node:os';
+import { grade, score } from '../benchmark/score.mjs';
 import path from 'node:path';
 import { containsQuote, findDoi, htmlToText, isPublicAddress, openAll, openPage } from '../skills/check/scripts/verify.mjs';
 import { judge, linksIn, urlsToOpen, validate } from '../skills/check/scripts/judge.mjs';
@@ -95,6 +96,14 @@ test('a dead source is replaced when another one proves the claim', () => {
   // The replacement needs a confirmed quote like everything else.
   assert.equal(run({ ...claim, sources: [{ url: 'https://p.org', quote: 'Paris has thirty-seven bridges' }] }).claims[0].verdict, 'broken-source');
   assert.equal(run({ ...claim, verdict: 'false', correction: 'x' }).claims[0].verdict, 'false');
+});
+
+test('data hidden in an attribute is not text of the page', () => {
+  assert.equal(htmlToText(`<p>Seen <span data-x='{"a":"<b>hidden words</b>"}'>here</span><img alt="1 > 0 hidden"> too</p>`), 'Seen here too');
+  assert.equal(htmlToText('<p title=it\'s>One</p><p class = "x">two</p><br/>3 < 4'), 'One two 3 < 4');
+  const start = Date.now();
+  htmlToText('<a ' + 'x="y" '.repeat(20000));
+  assert.ok(Date.now() - start < 1000);
 });
 
 test('the DOI of a source is read from its metadata or address, never from its text', () => {
@@ -214,4 +223,16 @@ test('an image alone gets a report that never calls it genuine', () => {
   assert.match(html, /Clues are not proof/);
   assert.match(renderReport(judge({ kind: 'document', file: 'a.png' }, new Map(), { name: 'a', type: 'image', clues: [] })), /does not make it genuine/);
   assert.ok(!html.includes('<i>.png') && !html.includes('<b>sign'));
+});
+
+test('the benchmark tells serious errors from missed answers', () => {
+  assert.equal(grade('false', 'supported'), 'serious');
+  assert.equal(grade('unverified', 'false'), 'serious');
+  assert.equal(grade('supported', 'false'), 'serious');
+  assert.equal(grade('supported', 'unverified'), 'missed');
+  assert.equal(grade('replaced-source', 'supported'), 'wrong-label');
+  assert.equal(grade('broken-source', 'broken-source'), 'correct');
+  const key = [{ id: 1, text: 'Rome is old and big.', expected: 'supported' }, { id: 2, text: 'Paris is new.', expected: 'false' }];
+  const rows = score(key, [{ text: 'Rome is old', verdict: 'supported' }, { text: 'and big', verdict: 'false' }]);
+  assert.deepEqual(rows.map((r) => r.grade), ['serious', 'not-checked']);
 });

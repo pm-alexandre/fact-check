@@ -101,13 +101,20 @@ function decodeEntities(text) {
   });
 }
 
+// The rest of a tag up to its real end: a ">" inside a quoted attribute does not close it.
+// Otherwise hidden attribute data would pass for text that is visible on the page.
+const TAG_REST = String.raw`(?:=\s*(?:"[^"]*"|'[^']*'|(?!["'\s]))|[^>=])*>`;
+const INLINE_TAG = new RegExp(String.raw`<\/?(?:a|abbr|b|bdi|cite|code|em|font|i|mark|q|s|small|span|strong|sub|sup|time|u|wbr)\b${TAG_REST}`, 'gi');
+const ANY_TAG = new RegExp(String.raw`<[a-z/!?]${TAG_REST}`, 'gi');
+
 export function htmlToText(html) {
   return decodeEntities(html
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<(script|style|noscript|template|svg|head)\b[\s\S]*?<\/\1\s*>/gi, ' ')
     .replace(/<sup\b[^>]*class="[^"]*reference[^"]*"[^>]*>[\s\S]*?<\/sup>/gi, '')
     // Inline tags can sit in the middle of a word; every other tag separates words.
-    .replace(/<\/?(a|abbr|b|bdi|cite|code|em|font|i|mark|q|s|small|span|strong|sub|sup|time|u|wbr)\b[^>]*>/gi, '')
+    .replace(INLINE_TAG, '')
+    .replace(ANY_TAG, ' ')
     .replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ').trim();
 }

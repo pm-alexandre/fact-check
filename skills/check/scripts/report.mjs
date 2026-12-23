@@ -1,4 +1,30 @@
-// Writes the report: one self-contained HTML file, no scripts, nothing loaded from the web.
+// Writes the report: one self-contained HTML file, nothing loaded from the web.
+import { createHash } from 'node:crypto';
+
+// The only script of the page. Its hash is in the page's security policy, so no other script can run.
+const COPY_SCRIPT = `
+for (const button of document.querySelectorAll('.copy')) {
+  const label = button.textContent;
+  button.hidden = false;
+  button.addEventListener('click', async () => {
+    const text = button.dataset.copy;
+    let done = false;
+    try { await navigator.clipboard.writeText(text); done = true; } catch {
+      const box = document.createElement('textarea');
+      box.value = text;
+      document.body.append(box);
+      box.select();
+      done = document.execCommand('copy');
+      box.remove();
+      button.focus();
+    }
+    if (!done) return;
+    button.textContent = button.dataset.done;
+    setTimeout(() => { button.textContent = label; }, 1800);
+  });
+}
+`;
+const COPY_HASH = createHash('sha256').update(COPY_SCRIPT).digest('base64');
 
 const STRINGS = {
   en: {
@@ -20,7 +46,7 @@ const STRINGS = {
     supported: 'Proven', false: 'Wrong', 'broken-source': 'Source does not exist', 'replaced-source': 'True, but its source does not exist',
     tallyUnproven: 'without proof', tallyReplaced: 'true with a dead source', noOther: 'No other source was confirmed either.', realSource: 'A real source:',
     unverified: 'No proof found',
-    instead: 'Instead', open: 'See it on the page', confirmed: 'Quote found on the page',
+    instead: 'Instead', open: 'See it on the page', copy: 'Copy', copied: 'Copied ✓', confirmed: 'Quote found on the page',
     deadLink: 'This address leads nowhere:',
     reasons: {
       'quote-not-found': 'The quote is not on this page.', 'quote-too-short': 'The quote is too short to prove anything.',
@@ -48,7 +74,7 @@ const STRINGS = {
     supported: 'Prouvé', false: 'Faux', 'broken-source': 'Source inexistante', 'replaced-source': 'Vrai, mais sa source n’existe pas',
     tallyUnproven: 'sans preuve', tallyReplaced: 'vrai mais source inexistante', noOther: 'Aucune autre source n’a pu être confirmée non plus.', realSource: 'Une vraie source :',
     unverified: 'Aucune preuve trouvée',
-    instead: 'En réalité', open: 'Voir sur la page', confirmed: 'Citation trouvée sur la page',
+    instead: 'En réalité', open: 'Voir sur la page', copy: 'Copier', copied: 'Copié ✓', confirmed: 'Citation trouvée sur la page',
     deadLink: 'Cette adresse ne mène nulle part :',
     reasons: {
       'quote-not-found': 'La citation n’est pas sur cette page.', 'quote-too-short': 'La citation est trop courte pour prouver quoi que ce soit.',
@@ -108,20 +134,20 @@ function answerHtml(result, t) {
   return html + escapeHtml(result.answer.slice(at));
 }
 
-function doiHtml(doi) {
+function doiHtml(doi, t) {
   if (!doi) return '';
   const href = `https://doi.org/${doi.split('/').map(encodeURIComponent).join('/')}`;
-  return `<p class="doi">DOI <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(doi)}</a></p>`;
+  return `<p class="doi">DOI <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(doi)}</a> <button type="button" class="copy" data-copy="${escapeHtml(doi)}" data-done="${t.copied}" aria-live="polite" hidden>${t.copy}</button></p>`;
 }
 
 function sourceHtml(s, t) {
   const name = escapeHtml(s.title || hostOf(s.url));
   if (!s.confirmed) {
-    return `<div class="source off"><p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${escapeHtml(t.reasons[s.reason] ?? s.reason)}</small></p>${doiHtml(s.doi)}</div>`;
+    return `<div class="source off"><p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${escapeHtml(t.reasons[s.reason] ?? s.reason)}</small></p>${doiHtml(s.doi, t)}</div>`;
   }
   return `<div class="source"><blockquote>${escapeHtml(s.quote)}</blockquote>
 <p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${t.confirmed}</small></p>
-${doiHtml(s.doi)}
+${doiHtml(s.doi, t)}
 <a class="go" href="${escapeHtml(quoteLink(s.url, s.quote))}" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></div>`;
 }
 
@@ -166,7 +192,7 @@ export function renderReport(result) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${COPY_HASH}'">
 <title>${escapeHtml(headline)} ${t.title}</title>
 <style>
 :root{color-scheme:light dark;--desk:#dfe5e3;--paper:#fcfdfc;--ink:#17211e;--soft:#56625e;--line:#b9c4c0;
@@ -210,9 +236,10 @@ h3{display:flex;align-items:center;gap:9px;font-size:1rem;color:var(--c)}
 blockquote{font:.88rem/1.55 ui-monospace,Consolas,monospace;background:var(--desk);padding:10px 12px;border-radius:4px}
 small{color:var(--soft);font-size:.82rem}
 code{font-size:.85em}
-.doi{font-size:.88rem;color:var(--soft)}.doi a{color:var(--ink);font-family:ui-monospace,Consolas,monospace;user-select:all}
+.doi{font-size:.88rem;color:var(--soft)}.doi a{color:var(--ink);font-family:ui-monospace,Consolas,monospace}
+.copy{font:600 .84rem system-ui,"Segoe UI",sans-serif;color:var(--ink);background:var(--desk);border:1px solid var(--line);border-radius:4px;padding:5px 12px;margin-left:6px;cursor:pointer}.copy:hover{border-color:var(--ink)}
 .go{color:var(--ink);font-weight:600;justify-self:start;text-underline-offset:3px}
-a:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 footer{margin-top:44px;color:var(--soft);font-size:.88rem;max-width:70ch}
 @media(max-width:820px){main{padding:28px 16px 48px}.cols{grid-template-columns:minmax(0,1fr)}.paper{padding:24px 18px 34px}}
 </style>
@@ -243,6 +270,7 @@ ${result.claims.map((c, i) => claimHtml(c, i, t)).join('\n')}
 </div>
 <footer>${t.footer}</footer>` : ''}
 </main>
+<script>${COPY_SCRIPT}</script>
 </body>
 </html>
 `;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { containsQuote, findDoi, htmlToText, isPublicAddress, openAll, openPage } from '../skills/check/scripts/verify.mjs';
@@ -112,6 +113,11 @@ test('the report shows the DOI only when there is one', () => {
   assert.ok(run('10.1000/a<b').includes('href="https://doi.org/10.1000/a%3Cb"'));
   assert.ok(!run('10.1000/a<b').includes('a<b'));
   assert.ok(!run('').includes('class="doi"'));
+  assert.ok(run('10.1000/a<b').includes('data-copy="10.1000/a&lt;b"'));
+  // The security policy must allow exactly the script that is in the page.
+  const html = run('10.1000/x');
+  const script = /<script>([^]*?)<\/script>/.exec(html)[1];
+  assert.ok(html.includes(`script-src 'sha256-${createHash('sha256').update(script).digest('base64')}'`));
 });
 
 test('bad input is explained', () => {

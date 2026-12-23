@@ -1,6 +1,6 @@
 {
   "name": "fact",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Your AI sounds sure. Make it prove it. Checks answers, articles, documents, images and videos.",
   "author": { "name": "pm-alexandre", "url": "https://github.com/pm-alexandre" },
   "repository": "https://github.com/pm-alexandre/fact-check",

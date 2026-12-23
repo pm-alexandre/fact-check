@@ -26,6 +26,13 @@ Take each statement that could be wrong and that a source could settle: numbers,
 
 One claim is one checkable fact, copied exactly from the answer. With more than 15, take the ones that would hurt most if wrong, and tell the user how many you left out.
 
+**Too vague to check?** A claim needs a subject and a meaning that a source could settle. "The intensity varies a lot with use" has neither: intensity of what?
+
+- Look for the missing part in the conversation or the surrounding text. If it is there, use it and tell the user how you read the claim.
+- If it is not, ask one short question before you search, with two or three likely meanings. Never pick one yourself: a "proven" result for something the user did not mean is worse than none.
+- If other claims are clear, check those, mark the vague one `unverified` and say in its `note` what is missing. Do the same when nobody can answer you.
+- When the user's answer still leaves room for doubt, state in `note` exactly what was checked.
+
 ## 3. Find evidence
 
 Search the web for each claim, and look for what would prove it wrong as hard as for what would prove it right. Open the page. A search snippet is not a source.

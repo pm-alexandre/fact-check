@@ -4,11 +4,11 @@
 
 **Ton IA a l'air sûre d'elle. Demande-lui les preuves.**
 
-Une commande vérifie chaque affirmation d'une réponse d'IA et te montre ce qui est faux.
+Une commande vérifie une réponse d'IA, un article, un document ou une image, et te montre ce qui cloche.
 
 [English](README.md)
 
-<img src="assets/demo.gif" alt="Une réponse d'IA est surlignée affirmation par affirmation : deux prouvées, deux fausses, une sans preuve, une avec une source inexistante" width="900">
+<img src="assets/demo.gif" alt="Une réponse d'IA est surlignée affirmation par affirmation : une prouvée, une vraie dont la fausse source est remplacée, deux fausses, une sans preuve, une avec une source inexistante" width="900">
 
 </div>
 
@@ -26,9 +26,28 @@ Tu retrouves la même réponse, surlignée :
 - 🔴 **Faux, ou source inexistante.** Avec la correction quand il y en a une.
 - 🟡 **Aucune preuve trouvée.** Ne le répète pas comme un fait.
 
+**Fausse source, mais fait réel ?** Le lien mort est barré et une vraie source prend sa place.
+
 Clique sur une source : ton navigateur va directement au passage, s'il gère les liens vers du texte.
 
 Ça marche aussi sur un texte venu de ChatGPT, de Gemini ou d'ailleurs : `/receipts` suivi du texte. La page de résultat existe en français et en anglais.
+
+## Ce que tu peux vérifier
+
+| Tu lui donnes | Tu obtiens |
+| --- | --- |
+| Une réponse d'IA | Chaque affirmation : prouvée, fausse ou sans preuve |
+| Un article ou une étude scientifique | Ses affirmations principales et ses références, comparées à d'autres sources |
+| Un courrier, un mail, une facture ou un contrat | Ce qui peut être vérifié, et ses signes d'alerte. Ses liens ne sont jamais ouverts |
+| Une image ou une vidéo | Les étiquettes IA, logiciels de retouche, dates et appareil trouvés dans le fichier |
+
+```
+/receipts courrier.pdf
+/receipts photo.jpg
+/receipts https://example.com/article
+```
+
+Pour les images, les vidéos et les documents, tu obtiens **des indices, pas un verdict**. Aucun outil ne peut prouver de façon fiable qu'une image est vraie ou fausse, et celui-ci ne prétend pas le faire.
 
 ## Installation
 
@@ -58,22 +77,24 @@ Parce que tu obtiens un deuxième avis de la même IA. Ici, c'est un petit progr
 3. Le programme ouvre lui-même la page et cherche cette citation, mot pour mot.
 4. **Pas de citation trouvée, pas de vert ni de rouge.** L'affirmation passe en jaune, quoi qu'en pense l'IA.
 
-Il ouvre aussi tous les liens de la réponse : les références inventées se voient.
+Il ouvre aussi tous les liens de la réponse : les références inventées se voient. Quand une référence n'existe pas, ton IA en cherche une vraie qui tranche la question, et celle-ci doit passer le même contrôle.
 
 ## Ce qu'il ne peut pas faire
 
 - **Une vraie citation peut être mal comprise.** Le programme prouve que le passage existe. C'est ton IA qui décide qu'il tranche la question. Le passage est toujours affiché, pour que tu puisses juger.
 - **Les sources aussi peuvent se tromper.** Ouvre la page quand c'est important : santé, droit, argent.
 - **Certaines pages sont illisibles** : PDF, pages payantes, sites qui bloquent les robots ou exigent JavaScript. Ces affirmations restent en jaune si aucune autre source n'est trouvée.
+- **Un fichier peut mentir ou se taire.** Ses informations peuvent être effacées, copiées ou falsifiées. Les messageries et les sites les suppriment souvent. Aucun indice ne veut pas dire authentique.
+- Les signatures numériques et les Content Credentials sont détectées, pas validées.
 - Le texte sans couleur n'a pas été vérifié.
 
 ## Vie privée
 
-Le résultat est un fichier sur ton ordinateur. Le programme n'a ni serveur ni suivi : il ouvre seulement les pages citées. La recherche est faite par ton agent IA, selon ses propres conditions.
+Le résultat est un fichier sur ton ordinateur. Le programme n'a ni serveur ni suivi : il ouvre seulement les pages citées. Les fichiers sont lus sur ton ordinateur, mais ton agent IA peut aussi en lire le contenu. La recherche est faite par ton agent IA, selon ses propres conditions.
 
 ## Essayer l'exemple
 
-La réponse de la démo a été écrite exprès avec des idées reçues et une fausse référence. Les vérifications, elles, sont réelles :
+La réponse de la démo a été écrite exprès avec des idées reçues et de fausses références. Les vérifications, elles, sont réelles :
 
 ```
 git clone https://github.com/pm-alexandre/receipts

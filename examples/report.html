@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>3 problems in this answer. Receipts</title>
+<title>4 problems in this answer. Receipts</title>
 <style>
 :root{color-scheme:light dark;--desk:#dfe5e3;--paper:#fcfdfc;--ink:#17211e;--soft:#56625e;--line:#b9c4c0;
 --ok:#0b6b3f;--ok-bg:#bdeccd;--bad:#b01b2e;--bad-bg:#ffc9cb;--maybe:#765300;--maybe-bg:#ffe79a}
@@ -29,6 +29,10 @@ h3,p,blockquote{margin:0}
 .claim{color:inherit;text-decoration:none;background:var(--b);padding:2px 3px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .claim:hover,.claim:target{outline:2px solid var(--c)}
 .claim sup{color:var(--c);font-weight:700;font-size:.68em;margin-left:3px;line-height:0}
+.info{--c:var(--soft);--b:var(--desk)}
+.file{background:var(--paper);padding:26px;margin-bottom:40px}.file ul{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:12px}
+.file .seen{list-style:disc;padding-left:22px}.file ul:not(.seen) li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px}
+.claim del,.said del{color:var(--bad);text-decoration-thickness:2px}
 .paper{background:var(--paper);padding:30px 26px 40px;--z:10px;
 -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--z)*2) var(--z) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat;
 mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--z)*2) var(--z) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat}
@@ -52,13 +56,15 @@ footer{margin-top:44px;color:var(--soft);font-size:.88rem;max-width:70ch}
 </head>
 <body>
 <main>
-<h1>3 problems in this answer.</h1>
+<h1>4 problems in this answer.</h1>
 <ul class="tally">
 <li class="bad">✕ 2 wrong</li>
 <li class="bad">✕ 1 source does not exist</li>
-<li class="maybe">? 1 no proof found</li>
-<li class="ok">✓ 2 proven</li>
+<li class="maybe">? 1 without proof</li>
+<li class="ok">✓ 1 true with a dead source</li>
+<li class="ok">✓ 1 proven</li>
 </ul>
+
 <div class="cols">
 <section>
 <h2>Question</h2><p class="question">Give me some surprising facts to open my talk.</p>
@@ -67,10 +73,10 @@ footer{margin-top:44px;color:var(--soft);font-size:.88rem;max-width:70ch}
 
 1. <a class="claim ok" id="a1" href="#r1" title="Proven">Marie Curie was the first woman to win a Nobel Prize<sup>✓1</sup></a>.
 2. <a class="claim bad" id="a2" href="#r2" title="Wrong">The Great Wall of China is easy to see from space with the naked eye<sup>✕2</sup></a>.
-3. <a class="claim ok" id="a3" href="#r3" title="Proven">An octopus has three hearts<sup>✓3</sup></a>.
+3. <a class="claim ok" id="a3" href="#r3" title="True, but its source does not exist">An octopus has three hearts (source: <del>https://doi.org/10.1126/science.abz00009999</del>)<sup>✓3</sup></a>.
 4. <a class="claim bad" id="a4" href="#r4" title="Wrong">Goldfish only remember things for three seconds<sup>✕4</sup></a>.
 5. <a class="claim maybe" id="a5" href="#r5" title="No proof found">The average adult makes 35,000 decisions a day<sup>?5</sup></a>.
-6. <a class="claim bad" id="a6" href="#r6" title="Source does not exist">Audiences forget 90% of a talk within a week (source: https://doi.org/10.1038/s41586-2021-99999-9)<sup>✕6</sup></a>.
+6. <a class="claim bad" id="a6" href="#r6" title="Source does not exist">Audiences forget 90% of a talk within a week (source: <del>https://doi.org/10.1038/s41586-2021-99999-9</del>)<sup>✕6</sup></a>.
 
 Pick two or three, and pause after each one.</div>
 </section>
@@ -82,6 +88,7 @@ Pick two or three, and pause after each one.</div>
 <p class="said">Marie Curie was the first woman to win a Nobel Prize</p>
 
 
+
 <div class="source"><blockquote>Curie was the first woman to win a Nobel Prize, the first person to win a Nobel Prize twice.</blockquote>
 <p>Marie Curie - Wikipedia<br><small>en.wikipedia.org · Quote found on the page</small></p>
 <a class="go" href="https://en.wikipedia.org/wiki/Marie_Curie#:~:text=Curie%20was%20the%20first%20woman,win%20a%20Nobel%20Prize%20twice." target="_blank" rel="noopener noreferrer">See it on the page ↗</a></div>
@@ -91,14 +98,16 @@ Pick two or three, and pause after each one.</div>
 <p class="said">The Great Wall of China is easy to see from space with the naked eye</p>
 <p class="fix"><b>Instead</b> From orbit it is very hard or impossible to see without a powerful lens.</p>
 
+
 <div class="source"><blockquote>the wall isn&#39;t visible from the moon, and is difficult or impossible to see from Earth orbit without the high-powered lenses used for this photo</blockquote>
 <p>Great Wall - NASA<br><small>nasa.gov · Quote found on the page</small></p>
 <a class="go" href="https://www.nasa.gov/image-article/great-wall/#:~:text=the%20wall%20isn&#39;t%20visible%20from,lenses%20used%20for%20this%20photo" target="_blank" rel="noopener noreferrer">See it on the page ↗</a></div>
 </li>
 <li class="ok" id="r3">
-<h3><span class="mark" aria-hidden="true">✓</span>Proven<a class="back" href="#a3">3</a></h3>
-<p class="said">An octopus has three hearts</p>
-
+<h3><span class="mark" aria-hidden="true">✓</span>True, but its source does not exist<a class="back" href="#a3">3</a></h3>
+<p class="said">An octopus has three hearts (source: <del>https://doi.org/10.1126/science.abz00009999</del>)</p>
+<p>This address leads nowhere: <code>https://doi.org/10.1126/science.abz00009999</code></p>
+<p><b>A real source:</b></p>
 
 <div class="source"><blockquote>They have three hearts; a systemic or main heart that circulates blood around the body and two branchial or gill hearts</blockquote>
 <p>Octopus - Wikipedia<br><small>en.wikipedia.org · Quote found on the page</small></p>
@@ -109,6 +118,7 @@ Pick two or three, and pause after each one.</div>
 <p class="said">Goldfish only remember things for three seconds</p>
 <p class="fix"><b>Instead</b> They remember for months.</p>
 
+
 <div class="source"><blockquote>Goldfish have a memory span of at least three months</blockquote>
 <p>Goldfish - Wikipedia<br><small>en.wikipedia.org · Quote found on the page</small></p>
 <a class="go" href="https://en.wikipedia.org/wiki/Goldfish#:~:text=Goldfish%20have%20a%20memory%20span%20of%20at%20least%20three%20months" target="_blank" rel="noopener noreferrer">See it on the page ↗</a></div>
@@ -117,13 +127,15 @@ Pick two or three, and pause after each one.</div>
 <h3><span class="mark" aria-hidden="true">?</span>No proof found<a class="back" href="#a5">5</a></h3>
 <p class="said">The average adult makes 35,000 decisions a day</p>
 
+
 <p>Widely repeated, but no study behind the number could be found.</p>
 
 </li>
 <li class="bad" id="r6">
 <h3><span class="mark" aria-hidden="true">✕</span>Source does not exist<a class="back" href="#a6">6</a></h3>
-<p class="said">Audiences forget 90% of a talk within a week (source: https://doi.org/10.1038/s41586-2021-99999-9)</p>
+<p class="said">Audiences forget 90% of a talk within a week (source: <del>https://doi.org/10.1038/s41586-2021-99999-9</del>)</p>
 <p>This address leads nowhere: <code>https://doi.org/10.1038/s41586-2021-99999-9</code></p>
+<p>No other source was confirmed either.</p>
 
 
 </li>

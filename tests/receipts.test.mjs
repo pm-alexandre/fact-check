@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { containsQuote, htmlToText, isPublicAddress, openAll, openPage } from '../skills/receipts/scripts/verify.mjs';
 import { judge, linksIn, urlsToOpen, validate } from '../skills/receipts/scripts/judge.mjs';
+import { inspectFile } from '../skills/receipts/scripts/inspect.mjs';
 import { quoteLink, renderReport } from '../skills/receipts/scripts/report.mjs';
 
 const ok = (text) => ({ status: 'ok', detail: 'HTTP 200', text, title: 'Page' });
@@ -72,9 +76,24 @@ test('no confirmed quote, no colour', () => {
   assert.deepEqual(urlsToOpen(input), ['https://fake.org/study', 'https://p.org', 'https://p.org', 'https://404.org']);
   const result = judge(input, pages);
   assert.deepEqual(result.claims.map((c) => c.verdict), ['false', 'unverified', 'unverified', 'broken-source']);
-  assert.deepEqual(result.totals, { supported: 0, false: 1, brokenSource: 1, unverified: 2 });
+  assert.deepEqual(result.totals, { supported: 0, false: 1, brokenSource: 1, replacedSource: 0, unverified: 2 });
   assert.equal(result.claims[1].sources[0].reason, 'quote-not-found');
   assert.ok(!renderReport(result).includes('UNPROVEN-FIX'));
+});
+
+test('a dead source is replaced when another one proves the claim', () => {
+  const claim = { text: 'Paris has 37 bridges (https://fake.org/study)', verdict: 'supported', sources: [{ url: 'https://p.org', quote: 'Paris counts 37 bridges in all' }] };
+  const run = (c) => judge({ answer: claim.text, claims: [c] }, pages);
+  const replaced = run(claim);
+  assert.equal(replaced.claims[0].verdict, 'replaced-source');
+  assert.equal(replaced.totals.supported, 0);
+  const html = renderReport(replaced);
+  assert.match(html, /1 problem in this answer/);
+  assert.ok(html.includes('<del>https://fake.org/study</del>'));
+  assert.ok(html.includes('A real source:'));
+  // The replacement needs a confirmed quote like everything else.
+  assert.equal(run({ ...claim, sources: [{ url: 'https://p.org', quote: 'Paris has thirty-seven bridges' }] }).claims[0].verdict, 'broken-source');
+  assert.equal(run({ ...claim, verdict: 'false', correction: 'x' }).claims[0].verdict, 'false');
 });
 
 test('bad input is explained', () => {
@@ -108,4 +127,67 @@ test('source links jump to the quote', () => {
 
 test('French reports are in French', () => {
   assert.match(renderReport(judge({ ...input, lang: 'fr' }, pages)), /2 problèmes dans cette réponse/);
+});
+
+// ---------- files ----------
+
+async function cluesOf(bytes) {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'receipts-'));
+  try {
+    const file = path.join(dir, 'sample');
+    await writeFile(file, bytes);
+    return (await inspectFile(file)).clues.map((c) => c.code);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+}
+const bin = (s) => Buffer.from(s, 'latin1');
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+const png = (type, body) => Buffer.concat([bin('\x89PNG\r\n\x1a\n'), u32(body.length), bin(type + body), u32(0), u32(0), bin('IEND'), u32(0)]);
+const segment = (marker, body) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255]), bin(body)]);
+const jpeg = (...parts) => Buffer.concat([Buffer.from([0xff, 0xd8]), ...parts, Buffer.from([0xff, 0xd9])]);
+const label = 'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia';
+
+test('AI labels and settings are found in images', async () => {
+  assert.deepEqual(await cluesOf(png('tEXt', 'parameters\0a cat\nSteps: 20, Sampler: Euler')), ['ai-settings']);
+  assert.deepEqual(await cluesOf(jpeg(segment(0xe1, `http://ns.adobe.com/xap/1.0/\0<x DigitalSourceType="${label}"/>`))), ['ai-label']);
+  assert.deepEqual(await cluesOf(jpeg(segment(0xeb, `JP jumb c2pa ${label}`))), ['ai-label', 'credentials']);
+});
+
+test('silence about the origin is not presented as a warning', async () => {
+  assert.deepEqual(await cluesOf(jpeg()), ['no-metadata']);
+  assert.deepEqual(await cluesOf(bin('just some text, no known format')), ['unsupported']);
+});
+
+test('PDF edits are found, and a linearized PDF is not called resaved', async () => {
+  const info = '/Creator (Word) /Producer (iLovePDF) /CreationDate (D:20260101100000Z) /ModDate (D:20260301100000Z)';
+  assert.deepEqual(await cluesOf(bin(`%PDF-1.7 ${info} %%EOF more %%EOF`)), ['editor', 'changed', 'resaved', 'software']);
+  assert.deepEqual(await cluesOf(bin('%PDF-1.7 /Linearized 1 /Producer (Word) %%EOF more %%EOF')), ['software']);
+});
+
+test('video tools are found without reading the whole video', async () => {
+  const box = (type, body) => Buffer.concat([u32(body.length + 8), bin(type), body]);
+  const tool = box('\u00a9too', box('data', Buffer.concat([u32(1), u32(0), bin('CapCut 5')])));
+  const mp4 = Buffer.concat([box('ftyp', bin('isom0000')), box('mdat', Buffer.alloc(64)), box('moov', tool)]);
+  assert.deepEqual(await cluesOf(mp4), ['editor']);
+});
+
+test('damaged files do not crash or hang', async () => {
+  const samples = [png('tEXt', 'parameters\0Steps: 20, Sampler: x'), jpeg(segment(0xe1, 'Exif\0\0II*\0\x08\0\0\0\xff\xff')), bin('RIFF\0\0\0\0WEBPEXIF\xff\xff\xff\xff'), bin('\0\0\0\x08ftypisom\0\0\0\x01moov\0\0\0\0\0\0\0\0')];
+  for (const s of samples) for (let cut = 12; cut <= s.length; cut += 3) await cluesOf(s.subarray(0, cut));
+});
+
+test('links in a suspicious document are never opened', () => {
+  const doc = { kind: 'document', answer: 'Pay at https://bank-login.example now', claims: [{ text: 'Pay at https://bank-login.example now', verdict: 'unverified' }] };
+  assert.deepEqual(urlsToOpen(doc), []);
+  assert.deepEqual(urlsToOpen({ ...doc, openLinks: true }), ['https://bank-login.example']);
+  assert.equal(judge(doc, new Map()).links[0].status, 'not-opened');
+});
+
+test('an image alone gets a report that never calls it genuine', () => {
+  const input = { kind: 'document', file: 'a.png', observations: ['The <b>sign</b> is unreadable'] };
+  assert.deepEqual(validate(input), []);
+  const html = renderReport(judge(input, new Map(), { name: '<i>.png', type: 'image', clues: [{ code: 'ai-label', detail: '', warning: true }] }));
+  assert.match(html, /2 things to look at/);
+  assert.match(html, /Clues are not proof/);
+  assert.match(renderReport(judge({ kind: 'document', file: 'a.png' }, new Map(), { name: 'a', type: 'image', clues: [] })), /does not make it genuine/);
+  assert.ok(!html.includes('<i>.png') && !html.includes('<b>sign'));
 });

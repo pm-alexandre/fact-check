@@ -1,7 +1,7 @@
 {
   "name": "receipts",
   "owner": { "name": "pm-alexandre", "url": "https://github.com/pm-alexandre" },
-  "description": "Install Receipts as a Claude Code plugin.",
+  "metadata": { "description": "Install Receipts as a Claude Code plugin." },
   "plugins": [
     {
       "name": "receipts",

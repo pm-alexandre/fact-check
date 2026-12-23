@@ -3,16 +3,20 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { openAll, openPage, containsQuote, normalize, MIN_QUOTE } from './verify.mjs';
+import { inspectFile } from './inspect.mjs';
 import { judge, urlsToOpen, validate } from './judge.mjs';
 import { renderReport } from './report.mjs';
 
-const HELP = `receipts - check an AI answer against real sources
+const HELP = `receipts - check an answer, an article or a file against real sources
 
   node receipts.mjs report <claims.json> [--out report.html] [--open]
       Opens every source, confirms every quote, writes the report.
 
   node receipts.mjs quote <url> "<exact quote>"
       Checks one quote on one page.
+
+  node receipts.mjs inspect <file>
+      Reads what an image, video, PDF or Office file says about its origin.
 `;
 
 function openInBrowser(file) {
@@ -42,7 +46,14 @@ async function report(args) {
   const errors = validate(input);
   if (errors.length) { console.error(`Fix these in ${source}:\n- ${errors.join('\n- ')}`); return 2; }
 
-  const result = judge(input, await openAll(urlsToOpen(input)));
+  let inspected = null;
+  if (input.file) {
+    try { inspected = await inspectFile(input.file); } catch (err) {
+      console.error(`Cannot inspect ${input.file}: ${err.message}`);
+      return 2;
+    }
+  }
+  const result = judge(input, await openAll(urlsToOpen(input)), inspected);
   const file = path.resolve(out);
   await writeFile(file, renderReport(result));
   console.log(JSON.stringify({
@@ -54,6 +65,7 @@ async function report(args) {
       sources: c.sources.map((s) => ({ url: s.url, confirmed: s.confirmed, ...(s.reason && { reason: s.reason }) })),
     })),
     links: result.links,
+    ...(result.file && { file: result.file }),
   }, null, 2));
   if (open) openInBrowser(file);
   return 0;
@@ -68,7 +80,16 @@ async function quote([url, text]) {
   return found ? 0 : 1;
 }
 
+async function inspect([file]) {
+  if (!file) { console.error(HELP); return 2; }
+  try { console.log(JSON.stringify(await inspectFile(file), null, 2)); return 0; } catch (err) {
+    console.error(`Cannot inspect ${file}: ${err.message}`);
+    return 2;
+  }
+}
+
 const [command, ...rest] = process.argv.slice(2);
 if (command === 'report') process.exitCode = await report(rest);
 else if (command === 'quote') process.exitCode = await quote(rest);
+else if (command === 'inspect') process.exitCode = await inspect(rest);
 else { console.log(HELP); process.exitCode = command && !/^(-h|--help|help)$/.test(command) ? 2 : 0; }

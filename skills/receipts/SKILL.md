@@ -1,21 +1,24 @@
 ---
 name: receipts
-description: Fact-check an AI answer. Finds a real source for every claim, has a program confirm each quote word for word on the source page, and opens a report with the answer highlighted green (proven), red (wrong) or yellow (no proof). Use when the user types /receipts, or asks to verify, fact-check, source or double-check an answer, yours or one pasted from another AI, or asks "are you sure?", "is this true?", "prove it".
+description: Fact-check an AI answer, an article, a document, an image or a video. Finds a real source for every claim, has a program confirm each quote word for word on the source page, reads the clues a file holds about its origin (AI labels, editing software, dates), and opens a highlighted report. Use when the user types /receipts, asks to verify, fact-check, source or double-check something, asks "are you sure?", "is this true?", "is this image AI?", "has this been edited?", or wonders if a letter, email, invoice or contract is a scam.
 license: MIT
 compatibility: Needs Node.js 18 or later, internet access and a web search tool.
 ---
 
 # Receipts
 
-Check an answer as a sceptic who did not write it. If you wrote it, your memory is the thing being tested, so it is never evidence.
+Check what you are given as a sceptic who did not write it. If you wrote it, your memory is the thing being tested, so it is never evidence.
 
 `<skill>` below is the folder that contains this file.
 
-## 1. Pick the answer
+## 1. Pick what to check
 
 - Text, or a file, given with the command: check that.
 - Nothing given: check your last substantial answer in this conversation.
-- No answer to check: ask for one and stop.
+- An article or a scientific paper, as a link or a file: read it, then check its main claims. See "Articles and papers".
+- A letter, email, invoice, contract, certificate or other document: see "Documents that could be a scam".
+- An image or a video: see "Images and videos".
+- Nothing to check: ask for something and stop.
 
 ## 2. List the claims
 
@@ -32,6 +35,7 @@ Search the web for each claim, and look for what would prove it wrong as hard as
 - Copy one continuous passage of at least 15 characters, exactly as the page has it, in the page's own language. Never join pieces, shorten with "...", translate, or fix a typo.
 - The passage must settle the claim by itself. A page about the same subject proves nothing.
 - For a reference, check that it exists **and** says what the answer claims it says.
+- When a cited source does not exist, still settle the claim: search for another source that proves or contradicts it, and give that one in `sources`. A fake reference does not make the fact false. Keep the dead address inside the claim's `text`, so the program can link the two.
 
 Test a passage when in doubt:
 
@@ -62,6 +66,8 @@ Write JSON to a temporary folder, not to the user's project:
 }
 ```
 
+- For anything other than an AI answer, add `"kind": "document"`. Then `answer` holds the passages you check, copied exactly, one per line.
+- For a file on disk, add `"file": "<path>"`. The program reads its clues and shows them in the report.
 - `lang` is the language of the report: `en` or `fr`. Write `correction` and `note` in the user's language.
 - `supported`: the passage says the same thing, including the number, the date and the scope.
 - `false`: the passage contradicts the claim. Finding nothing does not make a claim false.
@@ -74,10 +80,36 @@ Write JSON to a temporary folder, not to the user's project:
 node "<skill>/scripts/receipts.mjs" report "<claims.json>" --out "receipts-report.html" --open
 ```
 
-The program opens every page itself. A verdict without a confirmed quote becomes `unverified`, and it reports links in the answer that lead nowhere. If the output shows `downgradedFrom`, look once for a better passage or page and run it again. Then accept the result.
+The program opens every page itself. A verdict without a confirmed quote becomes `unverified`, and it reports links in the answer that lead nowhere: `replaced-source` means the claim is proven by the source you found, `broken-source` that nothing else confirmed it. If the output shows `downgradedFrom`, look once for a better passage or page and run it again. Then accept the result.
 
 Without Node.js, tell the user that the quotes could not be confirmed by the program and give your findings in the chat, without calling anything proven.
 
 ## 6. Tell the user
 
-Start with what is wrong and the correction, then what has no proof, then the count of proven claims and the path of the report. Use the program's final verdicts, not the ones you proposed. If you wrote the answer, own the mistakes plainly.
+Start with what is wrong and the correction, then sources that do not exist (with the real source when you found one), then what has no proof, then the count of proven claims and the path of the report. Use the program's final verdicts, not the ones you proposed. If you wrote the answer, own the mistakes plainly.
+
+## Articles and papers
+
+- Add `"openLinks": true` so that the program checks the links in the passages you copied.
+- For a paper, also check that it exists where it says it was published, whether it was retracted or corrected, and whether its conclusion goes further than its results.
+- An article is not a source for itself. Look for the study, the data or the person it quotes.
+
+## Documents that could be a scam
+
+- **Never** open a link, call a number or write to an address found in the document, and never set `openLinks`. Tell the user not to either.
+- **Never** put personal data from the document in a search or a web address: names, addresses, account, file or phone numbers of private people. Search only for the organisation, the law or the procedure.
+- Check what can be checked in public: does the organisation exist, is this its official domain, does it really ask for this in this way, does the law or the fee exist? Use its official site, found by search and not through the document.
+- Put pressure, threats, urgency, unusual payment methods and mismatched addresses in `observations`.
+- Never conclude that a document is genuine. Say what you found, what remains unknown, and how to reach the organisation through its official site. For money, legal or identity matters, tell the user to confirm there before acting.
+
+## Images and videos
+
+1. Read the clues: `node "<skill>/scripts/receipts.mjs" inspect "<file>"`
+2. If you can see the image, note specific oddities in `observations`: text that makes no sense, impossible shadows or reflections, hands, repeated patterns, edges that do not match. State what you see and where. Do not give a percentage.
+3. For a video, you may extract a few frames with `ffmpeg` if it is installed, into a temporary folder. If you cannot see or hear it, say so.
+4. If the picture or video makes a factual claim (a place, a date, an event, a quote), check it like any other claim: copy the caption or the visible text into `answer`.
+5. Without a claim to check, leave out `answer` and `claims`: `{ "kind": "document", "file": "...", "observations": ["..."] }`
+
+Say "this file is labelled as made by AI" or "no clue found", **never** "this is real" or "this is fake" from clues alone. Do not upload the file anywhere. Suggest a reverse image search that the user can run themselves.
+
+Do not try to identify a private person from a picture.

@@ -4,10 +4,22 @@ const STRINGS = {
   en: {
     title: 'Receipts',
     problems: (n) => (n === 1 ? '1 problem in this answer.' : `${n} problems in this answer.`),
+    problemsDoc: (n) => (n === 1 ? '1 problem in this document.' : `${n} problems in this document.`),
+    clueCount: (n) => (n === 1 ? '1 thing to look at.' : `${n} things to look at.`), noClue: 'No clue found. That does not make it genuine.',
+    text: 'The text', clues: 'Clues in the file', observed: 'What the AI noticed', observedNote: 'An opinion, not a measurement.',
+    cluesNote: 'Clues are not proof. The information inside a file can be removed, copied or forged, and a file without a clue can still be fake.',
+    clue: {
+      'ai-label': 'The file is labelled as made by AI', 'ai-edit-label': 'The file is labelled as edited with AI', 'ai-settings': 'It contains AI generation settings',
+      'ai-tool': 'It names an AI tool', editor: 'It went through editing software', changed: 'It was changed after it was created', 'other-author': 'The last person to save it is not the author',
+      resaved: 'The PDF was saved more than once (number of saves)', signature: 'It contains a digital signature (not checked here)', credentials: 'It contains Content Credentials (signature not checked here)',
+      camera: 'It names a camera', software: 'Software used', 'no-metadata': 'It says nothing about its origin. This is common: messaging apps and websites remove it.', unsupported: 'This type of file cannot be read.',
+    },
     allGood: 'Every claim checked has a source.',
     unproven: (n) => (n === 1 ? '1 claim has no proof.' : `${n} claims have no proof.`),
     question: 'Question', answer: 'The answer', proof: 'The receipts',
-    supported: 'Proven', false: 'Wrong', 'broken-source': 'Source does not exist', unverified: 'No proof found',
+    supported: 'Proven', false: 'Wrong', 'broken-source': 'Source does not exist', 'replaced-source': 'True, but its source does not exist',
+    tallyUnproven: 'without proof', tallyReplaced: 'true with a dead source', noOther: 'No other source was confirmed either.', realSource: 'A real source:',
+    unverified: 'No proof found',
     instead: 'Instead', open: 'See it on the page', confirmed: 'Quote found on the page',
     deadLink: 'This address leads nowhere:',
     reasons: {
@@ -20,10 +32,22 @@ const STRINGS = {
   fr: {
     title: 'Receipts',
     problems: (n) => (n === 1 ? '1 problème dans cette réponse.' : `${n} problèmes dans cette réponse.`),
+    problemsDoc: (n) => (n === 1 ? '1 problème dans ce document.' : `${n} problèmes dans ce document.`),
+    clueCount: (n) => (n === 1 ? '1 point à regarder.' : `${n} points à regarder.`), noClue: 'Aucun indice trouvé. Ça ne prouve pas que c’est authentique.',
+    text: 'Le texte', clues: 'Indices dans le fichier', observed: 'Ce que l’IA a remarqué', observedNote: 'Un avis, pas une mesure.',
+    cluesNote: 'Un indice n’est pas une preuve. Les informations d’un fichier peuvent être effacées, copiées ou falsifiées, et un fichier sans indice peut quand même être faux.',
+    clue: {
+      'ai-label': 'Le fichier est étiqueté comme créé par une IA', 'ai-edit-label': 'Le fichier est étiqueté comme modifié avec une IA', 'ai-settings': 'Il contient des réglages de génération par IA',
+      'ai-tool': 'Il cite un outil d’IA', editor: 'Il est passé par un logiciel de retouche ou d’édition', changed: 'Il a été modifié après sa création', 'other-author': 'La dernière personne à l’avoir enregistré n’est pas l’auteur',
+      resaved: 'Le PDF a été enregistré plusieurs fois (nombre d’enregistrements)', signature: 'Il contient une signature numérique (non vérifiée ici)', credentials: 'Il contient des Content Credentials (signature non vérifiée ici)',
+      camera: 'Il cite un appareil photo', software: 'Logiciel utilisé', 'no-metadata': 'Il ne dit rien sur son origine. C’est courant : les messageries et les sites effacent ces informations.', unsupported: 'Ce type de fichier ne peut pas être lu.',
+    },
     allGood: 'Chaque affirmation vérifiée a une source.',
     unproven: (n) => (n === 1 ? '1 affirmation est sans preuve.' : `${n} affirmations sont sans preuve.`),
     question: 'Question', answer: 'La réponse', proof: 'Les preuves',
-    supported: 'Prouvé', false: 'Faux', 'broken-source': 'Source inexistante', unverified: 'Aucune preuve trouvée',
+    supported: 'Prouvé', false: 'Faux', 'broken-source': 'Source inexistante', 'replaced-source': 'Vrai, mais sa source n’existe pas',
+    tallyUnproven: 'sans preuve', tallyReplaced: 'vrai mais source inexistante', noOther: 'Aucune autre source n’a pu être confirmée non plus.', realSource: 'Une vraie source :',
+    unverified: 'Aucune preuve trouvée',
     instead: 'En réalité', open: 'Voir sur la page', confirmed: 'Citation trouvée sur la page',
     deadLink: 'Cette adresse ne mène nulle part :',
     reasons: {
@@ -35,7 +59,7 @@ const STRINGS = {
   },
 };
 
-const KIND = { supported: 'ok', false: 'bad', 'broken-source': 'bad', unverified: 'maybe' };
+const KIND = { supported: 'ok', false: 'bad', 'broken-source': 'bad', 'replaced-source': 'ok', unverified: 'maybe' };
 const MARK = { ok: '✓', bad: '✕', maybe: '?' };
 
 export function escapeHtml(value) {
@@ -60,13 +84,25 @@ function hostOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 }
 
+/** Escapes a claim and strikes out the addresses that lead nowhere. */
+function claimText(c) {
+  let html = escapeHtml(c.text);
+  // Longest first, in one pass, so an address that starts another one is not marked twice.
+  const dead = c.deadLinks.map(escapeHtml).sort((a, b) => b.length - a.length);
+  if (dead.length) {
+    const any = dead.map((u) => u.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    html = html.replace(new RegExp(any, 'g'), '<del>$&</del>');
+  }
+  return html;
+}
+
 function answerHtml(result, t) {
   let html = '';
   let at = 0;
   result.claims.forEach((c, i) => {
     const kind = KIND[c.verdict];
     html += escapeHtml(result.answer.slice(at, c.start));
-    html += `<a class="claim ${kind}" id="a${i + 1}" href="#r${i + 1}" title="${escapeHtml(t[c.verdict])}">${escapeHtml(c.text)}<sup>${MARK[kind]}${i + 1}</sup></a>`;
+    html += `<a class="claim ${kind}" id="a${i + 1}" href="#r${i + 1}" title="${escapeHtml(t[c.verdict])}">${claimText(c)}<sup>${MARK[kind]}${i + 1}</sup></a>`;
     at = c.end;
   });
   return html + escapeHtml(result.answer.slice(at));
@@ -90,18 +126,33 @@ function claimHtml(c, i, t) {
   const shown = confirmed.length ? confirmed : c.sources;
   return `<li class="${kind}" id="r${i + 1}">
 <h3><span class="mark" aria-hidden="true">${MARK[kind]}</span>${t[c.verdict]}<a class="back" href="#a${i + 1}">${i + 1}</a></h3>
-<p class="said">${escapeHtml(c.text)}</p>
+<p class="said">${claimText(c)}</p>
 ${c.correction ? `<p class="fix"><b>${t.instead}</b> ${escapeHtml(c.correction)}</p>` : ''}${dead}
+${c.verdict === 'broken-source' ? `<p>${t.noOther}</p>` : ''}${c.verdict === 'replaced-source' ? `<p><b>${t.realSource}</b></p>` : ''}
 ${c.note && !c.downgraded ? `<p>${escapeHtml(c.note)}</p>` : ''}
 ${shown.map((s) => sourceHtml(s, t)).join('\n')}
 </li>`;
 }
 
+function fileHtml(result, t) {
+  if (!result.file && !result.observations.length) return '';
+  const clues = (result.file?.clues ?? []).map((c) => `<li class="${c.warning ? 'maybe' : 'info'}"><span class="mark" aria-hidden="true">${c.warning ? '!' : 'i'}</span><span>${escapeHtml(t.clue[c.code] ?? c.code)}${c.detail ? `<br><small>${escapeHtml(c.detail)}</small>` : ''}</span></li>`).join('\n');
+  return `<section class="file">
+${result.file ? `<h2>${t.clues} · ${escapeHtml(result.file.name)}</h2>\n<ul>${clues}</ul>` : ''}
+${result.observations.length ? `<h2>${t.observed}</h2><ul class="seen">${result.observations.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul><p><small>${t.observedNote}</small></p>` : ''}
+<p><small>${t.cluesNote}</small></p>
+</section>`;
+}
+
 export function renderReport(result) {
   const t = STRINGS[result.lang];
-  const { supported, brokenSource, unverified } = result.totals;
-  const problems = result.totals.false + brokenSource;
-  const headline = problems ? t.problems(problems) : unverified ? t.unproven(unverified) : t.allGood;
+  const { supported, brokenSource, replacedSource, unverified } = result.totals;
+  const problems = result.totals.false + brokenSource + replacedSource;
+  const isDoc = result.kind === 'document';
+  const warnings = (result.file?.clues ?? []).filter((c) => c.warning).length + result.observations.length;
+  const headline = problems ? (isDoc ? t.problemsDoc : t.problems)(problems)
+    : warnings ? t.clueCount(warnings)
+      : unverified ? t.unproven(unverified) : result.claims.length ? t.allGood : t.noClue;
   return `<!DOCTYPE html>
 <html lang="${result.lang}">
 <head>
@@ -133,6 +184,10 @@ h3,p,blockquote{margin:0}
 .claim{color:inherit;text-decoration:none;background:var(--b);padding:2px 3px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .claim:hover,.claim:target{outline:2px solid var(--c)}
 .claim sup{color:var(--c);font-weight:700;font-size:.68em;margin-left:3px;line-height:0}
+.info{--c:var(--soft);--b:var(--desk)}
+.file{background:var(--paper);padding:26px;margin-bottom:40px}.file ul{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:12px}
+.file .seen{list-style:disc;padding-left:22px}.file ul:not(.seen) li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px}
+.claim del,.said del{color:var(--bad);text-decoration-thickness:2px}
 .paper{background:var(--paper);padding:30px 26px 40px;--z:10px;
 -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--z)*2) var(--z) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat;
 mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--z)*2) var(--z) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat}
@@ -157,16 +212,18 @@ footer{margin-top:44px;color:var(--soft);font-size:.88rem;max-width:70ch}
 <body>
 <main>
 <h1>${escapeHtml(headline)}</h1>
-<ul class="tally">
+${result.claims.length ? `<ul class="tally">
 ${result.totals.false ? `<li class="bad">✕ ${result.totals.false} ${t.false.toLowerCase()}</li>` : ''}
 ${brokenSource ? `<li class="bad">✕ ${brokenSource} ${t['broken-source'].toLowerCase()}</li>` : ''}
-<li class="maybe">? ${unverified} ${t.unverified.toLowerCase()}</li>
+<li class="maybe">? ${unverified} ${t.tallyUnproven}</li>
+${replacedSource ? `<li class="ok">✓ ${replacedSource} ${t.tallyReplaced}</li>` : ''}
 <li class="ok">✓ ${supported} ${t.supported.toLowerCase()}</li>
-</ul>
-<div class="cols">
+</ul>` : ''}
+${fileHtml(result, t)}
+${result.claims.length ? `<div class="cols">
 <section>
 ${result.question ? `<h2>${t.question}</h2><p class="question">${escapeHtml(result.question)}</p>` : ''}
-<h2>${t.answer}</h2>
+<h2>${isDoc ? t.text : t.answer}</h2>
 <div class="answer">${answerHtml(result, t)}</div>
 </section>
 <section class="paper">
@@ -176,7 +233,7 @@ ${result.claims.map((c, i) => claimHtml(c, i, t)).join('\n')}
 </ol>
 </section>
 </div>
-<footer>${t.footer}</footer>
+<footer>${t.footer}</footer>` : ''}
 </main>
 </body>
 </html>

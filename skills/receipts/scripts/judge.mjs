@@ -26,6 +26,11 @@ export function linksIn(text) {
 export function validate(input) {
   const errors = [];
   if (!input || typeof input !== 'object' || Array.isArray(input)) return ['the file must contain a JSON object'];
+  // A picture or a video may have nothing to quote: its file clues are enough.
+  const fileOnly = typeof input.file === 'string' && !input.claims?.length;
+  if (input.file !== undefined && typeof input.file !== 'string') errors.push('"file" must be the path of the file being checked');
+  if (input.observations !== undefined && !(Array.isArray(input.observations) && input.observations.every((o) => typeof o === 'string'))) errors.push('"observations" must be a list of sentences');
+  if (fileOnly) return errors;
   if (typeof input.answer !== 'string' || !input.answer.trim()) errors.push('"answer" must be the full text being checked');
   if (!Array.isArray(input.claims) || !input.claims.length) errors.push('"claims" must be a non-empty list');
   if (errors.length) return errors;
@@ -49,8 +54,10 @@ export function validate(input) {
   return errors;
 }
 
+/** Links in a suspicious document are never opened: that can tell the sender someone took the bait. */
 export function urlsToOpen(input) {
-  return [...linksIn(input.answer), ...input.claims.flatMap((c) => (c.sources ?? []).map((s) => s.url))];
+  const own = input.kind === 'document' && !input.openLinks ? [] : linksIn(input.answer);
+  return [...own, ...(input.claims ?? []).flatMap((c) => (c.sources ?? []).map((s) => s.url))];
 }
 
 function checkSource(source, page) {
@@ -61,10 +68,10 @@ function checkSource(source, page) {
   return { ...base, confirmed, reason: confirmed ? '' : 'quote-not-found' };
 }
 
-export function judge(input, pages) {
+export function judge(input, pages, file = null) {
   const answer = plain(input.answer);
   const taken = [];
-  const claims = input.claims.map((claim) => {
+  const claims = (input.claims ?? []).map((claim) => {
     const text = plain(claim.text).trim();
     let start = answer.indexOf(text);
     while (taken.some(([a, b]) => start < b && start + text.length > a)) start = answer.indexOf(text, start + 1);
@@ -77,7 +84,8 @@ export function judge(input, pages) {
     let downgraded = false;
     if (verdict !== 'unverified' && !proven) { verdict = 'unverified'; downgraded = true; }
     // A page that does not exist is a fact this program established itself.
-    if (deadLinks.length && verdict !== 'false') { verdict = 'broken-source'; downgraded = false; }
+    // The claim itself can still be true: a confirmed quote elsewhere replaces the dead source.
+    if (deadLinks.length && verdict !== 'false') { verdict = verdict === 'supported' ? 'replaced-source' : 'broken-source'; downgraded = false; }
     return {
       text, start, end: start + text.length, verdict, proposed: claim.verdict, downgraded, deadLinks, sources,
       note: claim.note ?? '',
@@ -86,10 +94,11 @@ export function judge(input, pages) {
     };
   }).sort((a, b) => a.start - b.start);
 
-  const links = linksIn(input.answer).map((url) => ({ url, status: pages.get(url).status, detail: pages.get(url).detail }));
+  const links = linksIn(input.answer).map((url) => ({ url, status: pages.get(url)?.status ?? 'not-opened', detail: pages.get(url)?.detail ?? '' }));
   const count = (v) => claims.filter((c) => c.verdict === v).length;
   return {
-    question: input.question ?? '', lang: input.lang === 'fr' ? 'fr' : 'en', answer, claims, links,
-    totals: { supported: count('supported'), false: count('false'), brokenSource: count('broken-source'), unverified: count('unverified') },
+    question: input.question ?? '', lang: input.lang === 'fr' ? 'fr' : 'en', kind: input.kind === 'document' || file ? 'document' : 'answer',
+    file, observations: input.observations ?? [], answer, claims, links,
+    totals: { supported: count('supported'), false: count('false'), brokenSource: count('broken-source'), replacedSource: count('replaced-source'), unverified: count('unverified') },
   };
 }

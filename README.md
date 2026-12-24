@@ -11,7 +11,7 @@ One command checks an AI answer, an article, a document or an image, and shows y
 
 [Français](README.fr.md)
 
-<img src="assets/demo.en.gif" alt="A text message says a parcel is on hold and asks for $1.99. The answer: do not pay, it has the signs of a scam, with a quote from New Zealand Customs saying it never asks for duty by text message" width="900">
+![A text message says a parcel is on hold and asks for $1.99. The answer: do not pay, it has the signs of a scam, with a quote from New Zealand Customs saying it never asks for duty by text message](assets/demo.en.gif)
 
 </div>
 
@@ -29,7 +29,7 @@ Or type the command:
 
 You get the same answer, highlighted:
 
-<img src="assets/answer.gif" alt="An AI answer is highlighted claim by claim: one proven, one true with a fake source that gets replaced, two wrong, one without proof, one with a source that does not exist" width="700">
+![An AI answer is highlighted claim by claim: one proven, one true with a fake source that gets replaced, two wrong, one without proof, one with a source that does not exist](assets/answer.gif)
 
 - 🟢 **Proven.** The source, and the exact passage.
 - 🔴 **Wrong, or the source does not exist.** With the correction when there is one.
@@ -58,11 +58,11 @@ It also works on text from ChatGPT, Gemini or anywhere else: `/fact:check` follo
 
 ### An image
 
-<img src="assets/rooster-report.en.gif" alt="An angry rooster in a beret next to a cheese marked Roquefort. Two clues: the file is labelled as made by AI and names DALL·E, and real Roquefort is white with blue veins. The report then shows the picture next to these clues" width="700">
+![An angry rooster in a beret next to a cheese marked Roquefort. Two clues: the file is labelled as made by AI and names DALL·E, and real Roquefort is white with blue veins. The report then shows the picture next to these clues](assets/rooster-report.en.gif)
 
 ### A video
 
-<img src="assets/cat.en.gif" alt="A pink cat plays the piano in a forest. Two clues: the video is signed VideoPoet, a Google AI, and the piano keys melt into one white strip" width="700">
+![A pink cat plays the piano in a forest. Two clues: the video is signed VideoPoet, a Google AI, and the piano keys melt into one white strip](assets/cat.en.gif)
 
 The program reads what the file says about itself, and your AI looks at the picture. For a video, it looks at frames when `ffmpeg` is installed. The cat's file only names the software that converted it, so both clues come from looking at it.
 
@@ -135,6 +135,8 @@ Don't read that as "100% reliable". These numbers are small, the author of the t
 ## Privacy
 
 The report is a file on your computer. When you check a picture, the report contains the original, with any hidden information such as the place it was taken: keep that in mind before you share the report. The program has no server and no tracking: it only opens the pages cited, and asks free libraries (PubMed, Europe PMC, OpenAlex, Crossref) about the studies among them. Files are read on your computer, though your AI agent may read their content too. The search itself is done by your AI agent, under its own terms.
+
+Nothing is collected, and nothing is kept outside your computer. Reports stay where they were written until you delete them. Questions or a security problem: [open an issue](https://github.com/pm-alexandre/fact-check/issues).
 
 ## Try the example
 

@@ -8,7 +8,7 @@ Une commande vérifie une réponse d'IA, un article, un document ou une image, e
 
 [English](README.md)
 
-<img src="assets/demo.fr.gif" alt="Un SMS dit qu'un colis est bloqué et réclame 1,99 €. La réponse : ne paie pas, il a les signes d'une arnaque, avec une citation de la douane qui dit ne jamais réclamer de paiement par SMS" width="900">
+![Un SMS dit qu'un colis est bloqué et réclame 1,99 €. La réponse : ne paie pas, il a les signes d'une arnaque, avec une citation de la douane qui dit ne jamais réclamer de paiement par SMS](assets/demo.fr.gif)
 
 </div>
 
@@ -26,7 +26,7 @@ Ou tape la commande :
 
 Tu retrouves la même réponse, surlignée :
 
-<img src="assets/answer.gif" alt="Une réponse d'IA est surlignée affirmation par affirmation : une prouvée, une vraie dont la fausse source est remplacée, deux fausses, une sans preuve, une avec une source inexistante" width="700">
+![Une réponse d'IA est surlignée affirmation par affirmation : une prouvée, une vraie dont la fausse source est remplacée, deux fausses, une sans preuve, une avec une source inexistante](assets/answer.gif)
 
 - 🟢 **Prouvé.** Avec la source et le passage exact.
 - 🔴 **Faux, ou source inexistante.** Avec la correction quand il y en a une.
@@ -55,11 +55,11 @@ Clique sur une source : ton navigateur va directement au passage, s'il gère les
 
 ### Une image
 
-<img src="assets/rooster-report.fr.gif" alt="Un coq furieux en béret à côté d'un fromage marqué Roquefort. Deux indices : le fichier est étiqueté comme créé par une IA et cite DALL·E, et le vrai roquefort est blanc avec des veines bleues. Le rapport montre ensuite l'image à côté de ces indices" width="700">
+![Un coq furieux en béret à côté d'un fromage marqué Roquefort. Deux indices : le fichier est étiqueté comme créé par une IA et cite DALL·E, et le vrai roquefort est blanc avec des veines bleues. Le rapport montre ensuite l'image à côté de ces indices](assets/rooster-report.fr.gif)
 
 ### Une vidéo
 
-<img src="assets/cat.fr.gif" alt="Un chat rose joue du piano dans une forêt. Deux indices : la vidéo est signée VideoPoet, une IA de Google, et les touches du piano fondent en une seule bande blanche" width="700">
+![Un chat rose joue du piano dans une forêt. Deux indices : la vidéo est signée VideoPoet, une IA de Google, et les touches du piano fondent en une seule bande blanche](assets/cat.fr.gif)
 
 Le programme lit ce que le fichier dit de lui-même, et ton IA regarde l'image. Pour une vidéo, elle regarde des images extraites si `ffmpeg` est installé. Le fichier du chat cite seulement le logiciel qui l'a converti : les deux indices viennent donc de ce qu'on y voit.
 
@@ -132,6 +132,8 @@ Il a aussi été essayé sur 10 courriers et messages (6 arnaques, dont une avec
 ## Vie privée
 
 Le résultat est un fichier sur ton ordinateur. Quand tu vérifies une image, il contient l'original, avec ses informations cachées, comme le lieu de prise de vue : penses-y avant de partager le rapport. Le programme n'a ni serveur ni suivi : il ouvre seulement les pages citées, et interroge des bibliothèques gratuites (PubMed, Europe PMC, OpenAlex, Crossref) sur les études qui s'y trouvent. Les fichiers sont lus sur ton ordinateur, mais ton agent IA peut aussi en lire le contenu. La recherche est faite par ton agent IA, selon ses propres conditions.
+
+Rien n'est collecté, et rien n'est conservé en dehors de ton ordinateur. Les rapports restent là où ils ont été écrits jusqu'à ce que tu les supprimes. Une question ou un problème de sécurité : [ouvre un ticket](https://github.com/pm-alexandre/fact-check/issues).
 
 ## Essayer l'exemple
 

@@ -120,6 +120,62 @@ async function readBoxes(file, length) {
   return out;
 }
 
+/** Reads the id and the size at the start of a WebM or MKV element. A size of -1 means "not stated". */
+function elementAt(buf, at) {
+  const idSize = Math.clz32(buf[at] ?? 0) - 23;
+  const first = buf[at + idSize] ?? 0;
+  const sizeSize = Math.clz32(first) - 23;
+  const start = at + idSize + sizeSize;
+  if (idSize > 4 || sizeSize > 8 || start > buf.length) return null;
+  let size = first & (0xff >> sizeSize);
+  let unknown = size === 0xff >> sizeSize;
+  for (let i = at + idSize + 1; i < start; i++) { size = size * 256 + buf[i]; unknown &&= buf[i] === 0xff; }
+  return { id: buf.toString('hex', at, at + idSize), start, size: unknown ? -1 : size };
+}
+
+function* elements(buf) {
+  for (let at = 0; at < buf.length;) {
+    const e = elementAt(buf, at);
+    if (!e || e.size < 0) return;
+    yield { id: e.id, body: buf.subarray(e.start, e.start + e.size) };
+    at = e.start + e.size;
+  }
+}
+
+// WebM and MKV. Reads the information and the tags, and jumps over the pictures and the sound.
+async function readWebm(file, length) {
+  const out = { text: {} };
+  const text = (buf) => clean(buf.toString('utf8'));
+  const labels = [];
+  for (let at = 0; at < length;) {
+    const head = Buffer.alloc(Math.min(12, length - at));
+    await file.read(head, 0, head.length, at);
+    const e = elementAt(head, 0);
+    if (!e) break;
+    if (e.id === '18538067') { at += e.start; continue; } // the segment holds everything else
+    if (e.size < 0) break;
+    if (e.id === '1549a966' || e.id === '1254c367') {
+      const body = Buffer.alloc(Math.max(0, Math.min(e.size, MAX_PART, length - at - e.start)));
+      await file.read(body, 0, body.length, at + e.start);
+      for (const part of elements(body)) {
+        if (part.id === '5741') out.text.Encoder = text(part.body);
+        if (part.id !== '7373') continue;
+        for (const tag of elements(part.body)) {
+          if (tag.id !== '67c8') continue;
+          const fields = Object.fromEntries([...elements(tag.body)].map((f) => [f.id, f.body]));
+          const value = fields['4487']?.toString('utf8') ?? '';
+          const name = /(?:^|\.)(software|make|model)$/i.exec(text(fields['45a3'] ?? Buffer.alloc(0)))?.[1].toLowerCase();
+          if (name) out.text[name[0].toUpperCase() + name.slice(1)] = clean(value);
+          labels.push(value);
+        }
+      }
+    }
+    at += e.start + e.size;
+  }
+  if (labels.length) out.xmp = labels.join('\n');
+  return out;
+}
+
 function pdfString(raw) {
   if (raw.startsWith('<')) raw = Buffer.from(raw.slice(1, -1).replace(/\s/g, ''), 'hex').toString('latin1');
   else raw = raw.slice(1, -1).replace(/\\([0-7]{3})/g, (_, o) => String.fromCharCode(parseInt(o, 8))).replace(/\\(.)/g, '$1');
@@ -302,6 +358,7 @@ export async function inspectFile(name) {
     else if (start.startsWith('\x89PNG')) { type = 'image'; meta = readPng(await whole()); }
     else if (start.startsWith('RIFF') && start.slice(8, 12) === 'WEBP') { type = 'image'; meta = readWebp(await whole()); }
     else if (start.slice(4, 8) === 'ftyp') { type = /heic|heix|mif1|avif/.test(start.slice(8, 12)) ? 'image' : 'video'; meta = await readBoxes(file, size); }
+    else if (start.startsWith('\x1aE\xdf\xa3')) { type = 'video'; meta = await readWebm(file, size); }
     else if (start.startsWith('%PDF')) { type = 'pdf'; meta = readPdf(await whole()); }
     else if (start.startsWith('PK\x03\x04')) { type = 'document'; meta = readOffice(await whole()); }
     else return { name: path.basename(name), type: 'unknown', clues: [{ code: 'unsupported', detail: '', warning: false }] };

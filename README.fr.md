@@ -61,7 +61,7 @@ Clique sur une source : ton navigateur va directement au passage, s'il gère les
 
 <img src="assets/cat.fr.gif" alt="Un chat rose joue du piano dans une forêt. Deux indices : la vidéo est signée VideoPoet, une IA de Google, et les touches du piano fondent en une seule bande blanche" width="700">
 
-Le programme lit ce que le fichier dit de lui-même, et ton IA regarde l'image. Pour une vidéo, elle regarde des images extraites si `ffmpeg` est installé. Le programme ne lit pas encore les informations des fichiers WebM : les deux indices sur le chat viennent donc de ce qu'on y voit.
+Le programme lit ce que le fichier dit de lui-même, et ton IA regarde l'image. Pour une vidéo, elle regarde des images extraites si `ffmpeg` est installé. Le fichier du chat cite seulement le logiciel qui l'a converti : les deux indices viennent donc de ce qu'on y voit.
 
 Ce sont deux vraies créations d'IA : le [coq](https://commons.wikimedia.org/wiki/File:Arrogante_franse_kip_met_roquefort.webp) par ChatGPT (CC0) et le [chat](https://commons.wikimedia.org/wiki/File:Cat_piano_with_audio_3EB0CD1F.webm) par Google VideoPoet (indiqué domaine public). Essaie toi-même avec [rooster.webp](examples/rooster.webp) : son étiquette IA est celle d'origine.
 

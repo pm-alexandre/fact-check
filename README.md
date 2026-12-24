@@ -64,7 +64,7 @@ It also works on text from ChatGPT, Gemini or anywhere else: `/fact:check` follo
 
 <img src="assets/cat.en.gif" alt="A pink cat plays the piano in a forest. Two clues: the video is signed VideoPoet, a Google AI, and the piano keys melt into one white strip" width="700">
 
-The program reads what the file says about itself, and your AI looks at the picture. For a video, it looks at frames when `ffmpeg` is installed. The program does not read the information inside WebM files yet, so both clues about the cat come from looking at it.
+The program reads what the file says about itself, and your AI looks at the picture. For a video, it looks at frames when `ffmpeg` is installed. The cat's file only names the software that converted it, so both clues come from looking at it.
 
 Both are real AI creations: the [rooster](https://commons.wikimedia.org/wiki/File:Arrogante_franse_kip_met_roquefort.webp) by ChatGPT (CC0) and the [cat](https://commons.wikimedia.org/wiki/File:Cat_piano_with_audio_3EB0CD1F.webm) by Google VideoPoet (listed as public domain). Try it yourself with [rooster.webp](examples/rooster.webp): its AI label is the original one.
 

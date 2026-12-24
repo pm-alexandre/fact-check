@@ -281,3 +281,27 @@ test('a real image made by ChatGPT is recognised by its original label', async (
   assert.deepEqual(clues.map((c) => c.code), ['ai-label', 'ai-tool', 'credentials']);
   assert.equal(clues[1].detail, 'DALL·E');
 });
+
+test('a WebM video gives its software, camera and AI label', async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), 'fact-check-'));
+  const el = (id, body) => { const b = Buffer.from(body); const size = Buffer.alloc(8); size.writeBigUInt64BE(BigInt(b.length)); size[0] = 1; return Buffer.concat([Buffer.from(id, 'hex'), size, b]); };
+  const tag = (name, value) => el('67c8', Buffer.concat([el('45a3', name), el('4487', value)]));
+  const read = async (...parts) => {
+    const file = path.join(dir, 'clip.webm');
+    await writeFile(file, Buffer.concat([el('1a45dfa3', el('4282', 'webm')), ...parts]));
+    return inspectFile(file);
+  };
+  try {
+    const info = el('1549a966', el('5741', 'Shotcut 24.10'));
+    const pictures = el('1f43b675', Buffer.alloc(5000, 0x18));
+    const tags = el('1254c367', el('7373', Buffer.concat([tag('MAKE', 'Example'), tag('MODEL', 'Phone 1'), tag('SOURCE', 'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia')])));
+    const streamed = Buffer.from('1853806701ffffffffffffff', 'hex'); // recorders often leave the size out
+    for (const segment of [[el('18538067', Buffer.concat([info, pictures, tags]))], [streamed, info, pictures, tags]]) {
+      const { type, clues } = await read(...segment);
+      assert.equal(type, 'video');
+      assert.deepEqual(clues.map((c) => `${c.code} ${c.detail}`.trim()), ['ai-label', 'editor Shotcut 24.10', 'camera Example Phone 1']);
+    }
+    assert.deepEqual((await read(streamed, info.subarray(0, 20))).clues.map((c) => c.code), ['no-metadata']);
+    assert.deepEqual((await read(streamed, Buffer.alloc(40))).clues.map((c) => c.code), ['no-metadata']);
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

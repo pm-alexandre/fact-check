@@ -53,6 +53,16 @@ Clique sur une source : ton navigateur va directement au passage, s'il gère les
 /fact:check https://example.com/article
 ```
 
+### Une image
+
+<img src="assets/image.fr.gif" alt="Une image de baleine volant au-dessus d'une ville est analysée. Deux indices sortent du fichier : il est étiqueté comme créé par une IA, et il est passé par GIMP" width="700">
+
+### Une vidéo
+
+<img src="assets/video.fr.gif" alt="Une vidéo de soucoupe volante est examinée image par image. Deux indices : l'ombre ne bouge jamais, et le fichier est passé par le logiciel de montage Shotcut" width="700">
+
+Le programme lit ce que le fichier dit de lui-même. Ton IA regarde l'image, ou des images extraites de la vidéo si `ffmpeg` est installé. Les deux fichiers ont été dessinés et étiquetés pour cette démo, et tu peux les essayer : [whale.jpg](examples/whale.jpg) et [saucer.mov](examples/saucer.mov).
+
 Pour les images, les vidéos et les documents, tu obtiens **des indices, pas un verdict**. Aucun outil ne peut prouver de façon fiable qu'une image est vraie ou fausse, et celui-ci ne prétend pas le faire.
 
 ## Installation

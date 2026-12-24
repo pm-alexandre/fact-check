@@ -56,6 +56,16 @@ It also works on text from ChatGPT, Gemini or anywhere else: `/fact:check` follo
 /fact:check https://example.com/article
 ```
 
+### An image
+
+<img src="assets/image.en.gif" alt="A picture of a whale flying over a city is scanned. Two clues come out of the file: it is labelled as made by AI, and it was edited with GIMP" width="700">
+
+### A video
+
+<img src="assets/video.en.gif" alt="A video of a flying saucer is looked at frame by frame. Two clues: the shadow never moves, and the file went through the editor Shotcut" width="700">
+
+The program reads what the file says about itself. Your AI looks at the picture, or at frames of the video when `ffmpeg` is installed. Both files were drawn and labelled for this demo, and you can try them: [whale.jpg](examples/whale.jpg) and [saucer.mov](examples/saucer.mov).
+
 For images, videos and documents, you get **clues, not a verdict**. No tool can reliably prove that a picture is real or fake, and this one doesn't pretend to.
 
 ## Install

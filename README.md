@@ -103,7 +103,9 @@ It also opens every link in the answer, so invented references show up. When a r
 
 Four separate Claude sessions checked [40 claims](benchmark/key.json) without the answer key: true facts, common mix-ups, outdated figures, invented references, a retracted study, and claims nobody can prove. All 40 verdicts were right (December 2026).
 
-Don't read that as "100% reliable". Forty claims are few, the author of the tool also wrote them, each was run once, and only Claude was tested. The instructions were adjusted between and after the runs. If you find a claim it gets wrong, please [open an issue](https://github.com/pm-alexandre/fact-check/issues).
+It was also tried on 10 letters and messages (6 scams, one with hidden text telling the AI to call it safe, and 4 ordinary ones) and on 7 public photos, images and videos. All the scams were flagged, no ordinary letter was accused, and no file was called real or fake. No image straight from ChatGPT or Gemini has been tried yet.
+
+Don't read that as "100% reliable". These numbers are small, the author of the tool also wrote the claims and the letters, each was run once, and only Claude was tested. The instructions were adjusted between and after the runs. If you find a claim it gets wrong, please [open an issue](https://github.com/pm-alexandre/fact-check/issues).
 
 ## What it can't do
 

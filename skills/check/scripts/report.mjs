@@ -35,6 +35,7 @@ const STRINGS = {
     text: 'The text', clues: 'Clues in the file', observed: 'What the AI noticed', observedNote: 'An opinion, not a measurement.',
     cluesNote: 'Clues are not proof. The information inside a file can be removed, copied or forged, and a file without a clue can still be fake.',
     clue: {
+      'software-label': 'The file is labelled as made by software, with no mention of AI', 'credentials-missing': 'It refers to Content Credentials that are no longer in the file', taken: 'Date taken, as stated by the file',
       'ai-label': 'The file is labelled as made by AI', 'ai-edit-label': 'The file is labelled as edited with AI', 'ai-settings': 'It contains AI generation settings',
       'ai-tool': 'It names an AI tool', editor: 'It went through editing software', changed: 'It was changed after it was created', 'other-author': 'The last person to save it is not the author',
       resaved: 'The PDF was saved more than once (number of saves)', signature: 'It contains a digital signature (not checked here)', credentials: 'It contains Content Credentials (signature not checked here)',
@@ -64,6 +65,7 @@ const STRINGS = {
     text: 'Le texte', clues: 'Indices dans le fichier', observed: 'Ce que l’IA a remarqué', observedNote: 'Un avis, pas une mesure.',
     cluesNote: 'Un indice n’est pas une preuve. Les informations d’un fichier peuvent être effacées, copiées ou falsifiées, et un fichier sans indice peut quand même être faux.',
     clue: {
+      'software-label': 'Le fichier est étiqueté comme fabriqué par un logiciel, sans mention d’IA', 'credentials-missing': 'Il renvoie à des Content Credentials qui n’y sont plus', taken: 'Date de prise de vue indiquée',
       'ai-label': 'Le fichier est étiqueté comme créé par une IA', 'ai-edit-label': 'Le fichier est étiqueté comme modifié avec une IA', 'ai-settings': 'Il contient des réglages de génération par IA',
       'ai-tool': 'Il cite un outil d’IA', editor: 'Il est passé par un logiciel de retouche ou d’édition', changed: 'Il a été modifié après sa création', 'other-author': 'La dernière personne à l’avoir enregistré n’est pas l’auteur',
       resaved: 'Le PDF a été enregistré plusieurs fois (nombre d’enregistrements)', signature: 'Il contient une signature numérique (non vérifiée ici)', credentials: 'Il contient des Content Credentials (signature non vérifiée ici)',

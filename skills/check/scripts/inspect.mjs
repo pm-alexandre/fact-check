@@ -7,8 +7,8 @@ import zlib from 'node:zlib';
 const MAX_FILE = 256 * 1024 * 1024;
 const MAX_PART = 32 * 1024 * 1024;
 
-const AI_TOOLS = /midjourney|dall[-·. ]?e\b|stable ?diffusion|comfyui|automatic1111|novelai|invokeai|adobe firefly|leonardo\.ai|ideogram|imagen\b|gpt-image|flux\.1|\bsora\b|runwayml|\bveo\b/i;
-const EDITORS = /photoshop|lightroom|gimp|affinity|pixelmator|snapseed|picsart|facetune|canva|photopea|paint\.net|illustrator|inkscape|premiere|after effects|davinci|capcut|final cut|sejda|smallpdf|ilovepdf|pdfescape|foxit|nitro|pdf-?xchange|acrobat (?!distiller)|pdffiller|libreoffice draw/i;
+const AI_TOOLS = /midjourney|dall[-·. ]?e\b|stable ?diffusion|comfyui|automatic1111|novelai|invokeai|adobe firefly|leonardo\.ai|ideogram|imagen\b|gpt-image|gpt-4o|chatgpt|flux\.1|\bsora\b|runwayml|\bveo\b/i;
+const EDITORS = /photoshop|lightroom|gimp|affinity|pixelmator|snapseed|photoscape|fotor|befunky|photodirector|meitu|beautyplus|faceapp|remini|vsco|krita|darktable|rawtherapee|capture one|picsart|facetune|canva|photopea|paint\.net|illustrator|inkscape|premiere|after effects|davinci|capcut|inshot|kinemaster|imovie|shotcut|kdenlive|clipchamp|final cut|sejda|smallpdf|ilovepdf|pdfescape|foxit|nitro|pdf-?xchange|acrobat (?!distiller)|pdffiller|libreoffice draw/i;
 
 const latin = (buf) => buf.toString('latin1');
 const clean = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 200);
@@ -29,7 +29,8 @@ function readJpeg(buf) {
     const body = buf.subarray(at + 4, at + 2 + size);
     if (marker === 0xe1 && latin(body.subarray(0, 6)) === 'Exif\0\0') out.exif = body.subarray(6);
     else if (marker === 0xe1 && latin(body.subarray(0, 28)).startsWith('http://ns.adobe.com/xap/1.0/')) out.xmp = body.toString('utf8');
-    else if (marker === 0xeb) c2pa += latin(body);
+    // A long record is cut into numbered pieces, and each piece repeats a header that is not part of it.
+    else if (marker === 0xeb && body.length >= 8 && latin(body.subarray(0, 2)) === 'JP') c2pa += latin(body.subarray(body.readUInt32BE(4) > 1 ? 16 : 8));
     at += 2 + size;
   }
   if (/c2pa/.test(c2pa)) out.c2pa = c2pa;
@@ -206,13 +207,31 @@ export function readExif(tiff) {
 
 // ---------- interpretation ----------
 
+/** Reads the texts that follow a key in a C2PA record. The record is CBOR: one byte or two give the length of a text. */
+function c2paTexts(raw, key) {
+  const found = [];
+  const textAt = (at) => {
+    const head = raw.charCodeAt(at);
+    if (head >= 0x60 && head < 0x78) return raw.slice(at + 1, at + 1 + head - 0x60);
+    return head === 0x78 ? raw.slice(at + 2, at + 2 + raw.charCodeAt(at + 1)) : '';
+  };
+  for (let at = raw.indexOf(key); at !== -1; at = raw.indexOf(key, at + key.length)) {
+    const value = at + key.length;
+    // Newer records put a small table here, with the name inside.
+    const name = (raw.charCodeAt(value) & 0xe0) === 0xa0 ? raw.slice(value, value + 200).indexOf('dname') : -1;
+    const text = clean(Buffer.from(name < 0 ? textAt(value) : textAt(value + name + 5), 'latin1').toString('utf8'));
+    if (text) found.push(text);
+  }
+  return [...new Set(found)];
+}
+
 function toTime(s) {
   const m = /(\d{4})[-:]?(\d\d)[-:]?(\d\d)(?:[T ]?(\d\d):?(\d\d):?(\d\d)?)?/.exec(s ?? '');
   return m ? Date.UTC(m[1], m[2] - 1, m[3], m[4] ?? 0, m[5] ?? 0, m[6] ?? 0) : NaN;
 }
 const showTime = (s) => (Number.isNaN(toTime(s)) ? clean(s) : new Date(toTime(s)).toISOString().slice(0, 16).replace('T', ' '));
 
-/** Clue codes: ai-label, ai-edit-label, ai-settings, ai-tool, editor, changed, resaved, credentials, signature, camera, software, no-metadata */
+/** Clue codes: ai-label, ai-edit-label, ai-settings, ai-tool, software-label, editor, changed, resaved, credentials, credentials-missing, signature, camera, taken, software, no-metadata */
 export function interpret(meta) {
   const clues = [];
   const add = (code, detail = '') => { if (!clues.some((c) => c.code === code && c.detail === detail)) clues.push({ code, detail: clean(detail) }); };
@@ -222,6 +241,7 @@ export function interpret(meta) {
   const fields = meta.fields ?? {};
 
   if (/digitalsourcetype\/trainedAlgorithmicMedia/i.test(labels)) add('ai-label');
+  if (/digitalsourcetype\/algorithmicMedia/i.test(labels)) add('software-label');
   if (/digitalsourcetype\/compositeWithTrainedAlgorithmicMedia/i.test(labels)) add('ai-edit-label');
 
   const settings = [meta.text.parameters, exif.comment].find((t) => /Steps: \d+/.test(t ?? '') && /Sampler|CFG scale/.test(t));
@@ -229,7 +249,9 @@ export function interpret(meta) {
   else if (/"class_type"\s*:/.test(meta.text.prompt ?? '')) add('ai-settings', 'ComfyUI');
 
   const xmpTool = /CreatorTool(?:="|>)([^"<]+)/.exec(xmp)?.[1];
-  const tools = [exif.software, xmpTool, meta.text.Software, meta.text.Encoder, fields.creator, fields.producer].filter(Boolean).map(clean);
+  const agents = [...xmp.matchAll(/softwareAgent(?:="|>)([^"<]+)/g)].map((m) => m[1]);
+  const signedTools = c2paTexts(meta.c2pa ?? '', 'softwareAgent');
+  const tools = [...new Set([exif.software, xmpTool, ...agents, ...signedTools, meta.text.Software, meta.text.Encoder, fields.creator, fields.producer].map(clean).filter(Boolean))];
   for (const tool of tools) {
     if (AI_TOOLS.test(tool)) add('ai-tool', tool);
     else if (EDITORS.test(tool)) add('editor', tool);
@@ -242,16 +264,20 @@ export function interpret(meta) {
   if (fields.author && fields.lastAuthor && fields.author !== fields.lastAuthor) add('other-author', `${fields.author} → ${fields.lastAuthor}`);
   if (meta.saves > 1) add('resaved', String(meta.saves));
   if (meta.signed) add('signature');
-  if (meta.c2pa) add('credentials');
+  if (meta.c2pa) add('credentials', c2paTexts(meta.c2pa, 'claim_generator')[0]);
+  else if (/dcterms:provenance(?:="|>)[^"<]*c2pa/.test(xmp)) add('credentials-missing');
 
-  const camera = clean([exif.make ?? meta.text.Make, exif.model ?? meta.text.Model].filter(Boolean).join(' '));
+  const make = clean(exif.make ?? meta.text.Make);
+  const model = clean(exif.model ?? meta.text.Model);
+  const camera = model.toLowerCase().startsWith(make.toLowerCase()) ? model : `${make} ${model}`.trim();
   if (camera) add('camera', camera);
+  if (exif.taken && !Number.isNaN(toTime(exif.taken))) add('taken', showTime(exif.taken));
   for (const tool of tools) if (!AI_TOOLS.test(tool) && !EDITORS.test(tool)) add('software', tool);
   if (!clues.length) add('no-metadata');
   return clues;
 }
 
-const WARNINGS = new Set(['ai-label', 'ai-edit-label', 'ai-settings', 'ai-tool', 'editor', 'changed', 'other-author', 'resaved']);
+const WARNINGS = new Set(['software-label', 'ai-label', 'ai-edit-label', 'ai-settings', 'ai-tool', 'editor', 'changed', 'other-author', 'resaved']);
 
 export async function inspectFile(name) {
   const file = await open(name, 'r');

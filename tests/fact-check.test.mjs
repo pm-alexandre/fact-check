@@ -202,12 +202,25 @@ const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
 const png = (type, body) => Buffer.concat([bin('\x89PNG\r\n\x1a\n'), u32(body.length), bin(type + body), u32(0), u32(0), bin('IEND'), u32(0)]);
 const segment = (marker, body) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255]), bin(body)]);
 const jpeg = (...parts) => Buffer.concat([Buffer.from([0xff, 0xd8]), ...parts, Buffer.from([0xff, 0xd9])]);
+const c2pa = (piece, body) => segment(0xeb, `JP\0\x01\0\0\0${String.fromCharCode(piece)}${piece > 1 ? '\0\0\0\0jumb' : ''}${body}`);
 const label = 'http://cv.iptc.org/newscodes/digitalsourcetype/trainedAlgorithmicMedia';
 
 test('AI labels and settings are found in images', async () => {
   assert.deepEqual(await cluesOf(png('tEXt', 'parameters\0a cat\nSteps: 20, Sampler: Euler')), ['ai-settings']);
   assert.deepEqual(await cluesOf(jpeg(segment(0xe1, `http://ns.adobe.com/xap/1.0/\0<x DigitalSourceType="${label}"/>`))), ['ai-label']);
-  assert.deepEqual(await cluesOf(jpeg(segment(0xeb, `JP jumb c2pa ${label}`))), ['ai-label', 'credentials']);
+  assert.deepEqual(await cluesOf(jpeg(c2pa(1, `c2pa ${label}`))), ['ai-label', 'credentials']);
+  // A label cut in two by the format is still found.
+  assert.deepEqual(await cluesOf(jpeg(c2pa(1, `c2pa ${label.slice(0, 60)}`), c2pa(2, label.slice(60)))), ['ai-label', 'credentials']);
+});
+
+test('the tools named by an image are told apart', async () => {
+  const xmp = (s) => jpeg(segment(0xe1, `http://ns.adobe.com/xap/1.0/\0<x ${s}/>`));
+  assert.deepEqual(await cluesOf(xmp('xmp:CreatorTool="PhotoScape"')), ['editor']);
+  assert.deepEqual(await cluesOf(xmp('stEvt:softwareAgent="Adobe Premiere Rush"')), ['editor']);
+  assert.deepEqual(await cluesOf(xmp('dcterms:provenance="self#jumbf=/c2pa/urn:uuid:1/c2pa.claim"')), ['credentials-missing']);
+  assert.deepEqual(await cluesOf(jpeg(c2pa(1, 'c2pa softwareAgentgChatGPT'))), ['ai-tool', 'credentials']);
+  assert.deepEqual(await cluesOf(jpeg(c2pa(1, 'c2pa softwareAgent\xa1dnamefGPT-4o'))), ['ai-tool', 'credentials']);
+  assert.deepEqual(await cluesOf(jpeg(c2pa(1, 'c2pa http://cv.iptc.org/newscodes/digitalsourcetype/algorithmicMedia'))), ['software-label', 'credentials']);
 });
 
 test('silence about the origin is not presented as a warning', async () => {

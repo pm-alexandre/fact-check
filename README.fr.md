@@ -55,13 +55,15 @@ Clique sur une source : ton navigateur va directement au passage, s'il gère les
 
 ### Une image
 
-<img src="assets/image.fr.gif" alt="Une image de baleine volant au-dessus d'une ville est analysée. Deux indices sortent du fichier : il est étiqueté comme créé par une IA, et il est passé par GIMP" width="700">
+<img src="assets/rooster.fr.gif" alt="Un coq furieux en béret à côté d'un fromage marqué Roquefort. Deux indices : le fichier est étiqueté comme créé par une IA et cite DALL·E, et le vrai roquefort est blanc avec des veines bleues" width="700">
 
 ### Une vidéo
 
-<img src="assets/video.fr.gif" alt="Une vidéo de soucoupe volante est examinée image par image. Deux indices : l'ombre ne bouge jamais, et le fichier est passé par le logiciel de montage Shotcut" width="700">
+<img src="assets/cat.fr.gif" alt="Un chat rose joue du piano dans une forêt. Deux indices : la vidéo est signée VideoPoet, une IA de Google, et les touches du piano fondent en une seule bande blanche" width="700">
 
-Le programme lit ce que le fichier dit de lui-même. Ton IA regarde l'image, ou des images extraites de la vidéo si `ffmpeg` est installé. Les deux fichiers ont été dessinés et étiquetés pour cette démo, et tu peux les essayer : [whale.jpg](examples/whale.jpg) et [saucer.mov](examples/saucer.mov).
+Le programme lit ce que le fichier dit de lui-même, et ton IA regarde l'image. Pour une vidéo, elle regarde des images extraites si `ffmpeg` est installé. Le programme ne lit pas encore les informations des fichiers WebM : les deux indices sur le chat viennent donc de ce qu'on y voit.
+
+Ce sont deux vraies créations d'IA : le [coq](https://commons.wikimedia.org/wiki/File:Arrogante_franse_kip_met_roquefort.webp) par ChatGPT (CC0) et le [chat](https://commons.wikimedia.org/wiki/File:Cat_piano_with_audio_3EB0CD1F.webm) par Google VideoPoet (indiqué domaine public). Essaie toi-même avec [rooster.webp](examples/rooster.webp) : son étiquette IA est celle d'origine.
 
 Pour les images, les vidéos et les documents, tu obtiens **des indices, pas un verdict**. Aucun outil ne peut prouver de façon fiable qu'une image est vraie ou fausse, et celui-ci ne prétend pas le faire.
 
@@ -112,7 +114,7 @@ Il ouvre aussi tous les liens de la réponse : les références inventées se vo
 
 Quatre sessions Claude séparées ont vérifié [40 affirmations](benchmark/key.json) sans le corrigé : faits exacts, confusions courantes, chiffres périmés, références inventées, une étude rétractée, et des affirmations que personne ne peut prouver. Les 40 verdicts étaient justes (décembre 2026).
 
-Il a aussi été essayé sur 10 courriers et messages (6 arnaques, dont une avec un texte caché ordonnant à l'IA de la dire sûre, et 4 courriers normaux) et sur 7 photos, images et vidéos publiques. Toutes les arnaques ont été signalées, aucun courrier normal n'a été accusé, et aucun fichier n'a été déclaré vrai ou faux. Aucune image venant directement de ChatGPT ou Gemini n'a encore été essayée.
+Il a aussi été essayé sur 10 courriers et messages (6 arnaques, dont une avec un texte caché ordonnant à l'IA de la dire sûre, et 4 courriers normaux) et sur 7 photos, images et vidéos publiques. Toutes les arnaques ont été signalées, aucun courrier normal n'a été accusé, et aucun fichier n'a été déclaré vrai ou faux. Depuis, une image créée par ChatGPT a aussi été essayée, et son étiquette IA a été trouvée. Aucune de Gemini pour l'instant.
 
 Ça ne veut pas dire « fiable à 100 % ». Ces nombres sont petits, l'auteur de l'outil a aussi écrit les affirmations et les courriers, chacun n'a été vérifié qu'une fois, et seul Claude a été testé. Les consignes ont été ajustées entre les tests et après. Si tu trouves une affirmation sur laquelle il se trompe, [signale-la](https://github.com/pm-alexandre/fact-check/issues).
 

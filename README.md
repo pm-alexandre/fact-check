@@ -58,13 +58,15 @@ It also works on text from ChatGPT, Gemini or anywhere else: `/fact:check` follo
 
 ### An image
 
-<img src="assets/image.en.gif" alt="A picture of a whale flying over a city is scanned. Two clues come out of the file: it is labelled as made by AI, and it was edited with GIMP" width="700">
+<img src="assets/rooster.en.gif" alt="An angry rooster in a beret next to a cheese marked Roquefort. Two clues: the file is labelled as made by AI and names DALL·E, and real Roquefort is white with blue veins" width="700">
 
 ### A video
 
-<img src="assets/video.en.gif" alt="A video of a flying saucer is looked at frame by frame. Two clues: the shadow never moves, and the file went through the editor Shotcut" width="700">
+<img src="assets/cat.en.gif" alt="A pink cat plays the piano in a forest. Two clues: the video is signed VideoPoet, a Google AI, and the piano keys melt into one white strip" width="700">
 
-The program reads what the file says about itself. Your AI looks at the picture, or at frames of the video when `ffmpeg` is installed. Both files were drawn and labelled for this demo, and you can try them: [whale.jpg](examples/whale.jpg) and [saucer.mov](examples/saucer.mov).
+The program reads what the file says about itself, and your AI looks at the picture. For a video, it looks at frames when `ffmpeg` is installed. The program does not read the information inside WebM files yet, so both clues about the cat come from looking at it.
+
+Both are real AI creations: the [rooster](https://commons.wikimedia.org/wiki/File:Arrogante_franse_kip_met_roquefort.webp) by ChatGPT (CC0) and the [cat](https://commons.wikimedia.org/wiki/File:Cat_piano_with_audio_3EB0CD1F.webm) by Google VideoPoet (listed as public domain). Try it yourself with [rooster.webp](examples/rooster.webp): its AI label is the original one.
 
 For images, videos and documents, you get **clues, not a verdict**. No tool can reliably prove that a picture is real or fake, and this one doesn't pretend to.
 
@@ -115,7 +117,7 @@ It also opens every link in the answer, so invented references show up. When a r
 
 Four separate Claude sessions checked [40 claims](benchmark/key.json) without the answer key: true facts, common mix-ups, outdated figures, invented references, a retracted study, and claims nobody can prove. All 40 verdicts were right (December 2026).
 
-It was also tried on 10 letters and messages (6 scams, one with hidden text telling the AI to call it safe, and 4 ordinary ones) and on 7 public photos, images and videos. All the scams were flagged, no ordinary letter was accused, and no file was called real or fake. No image straight from ChatGPT or Gemini has been tried yet.
+It was also tried on 10 letters and messages (6 scams, one with hidden text telling the AI to call it safe, and 4 ordinary ones) and on 7 public photos, images and videos. All the scams were flagged, no ordinary letter was accused, and no file was called real or fake. Since then, one image made by ChatGPT was tried too, and its AI label was found. None from Gemini yet.
 
 Don't read that as "100% reliable". These numbers are small, the author of the tool also wrote the claims and the letters, each was run once, and only Claude was tested. The instructions were adjusted between and after the runs. If you find a claim it gets wrong, please [open an issue](https://github.com/pm-alexandre/fact-check/issues).
 

@@ -276,8 +276,8 @@ test('the benchmark tells serious errors from missed answers', () => {
   assert.deepEqual(rows.map((r) => r.grade), ['serious', 'not-checked']);
 });
 
-test('the example image and video hold the clues shown in the README', async () => {
-  const clues = async (name) => (await inspectFile(fileURLToPath(new URL(`../examples/${name}`, import.meta.url)))).clues.map((c) => `${c.code} ${c.detail}`.trim());
-  assert.deepEqual(await clues('whale.jpg'), ['ai-label', 'editor GIMP 2.10']);
-  assert.deepEqual(await clues('saucer.mov'), ['editor Shotcut 24.10', 'camera Example Phone 1']);
+test('a real image made by ChatGPT is recognised by its original label', async () => {
+  const { clues } = await inspectFile(fileURLToPath(new URL('../examples/rooster.webp', import.meta.url)));
+  assert.deepEqual(clues.map((c) => c.code), ['ai-label', 'ai-tool', 'credentials']);
+  assert.equal(clues[1].detail, 'DALL·E');
 });

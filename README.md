@@ -11,7 +11,7 @@ One command checks an AI answer, an article, a document or an image, and shows y
 
 [Français](README.fr.md)
 
-<img src="assets/demo.gif" alt="A text message says a parcel is on hold and asks for $1.99. The answer: do not pay, it has the signs of a scam, with a quote from New Zealand Customs saying it never asks for duty by text message" width="900">
+<img src="assets/demo.en.gif" alt="A text message says a parcel is on hold and asks for $1.99. The answer: do not pay, it has the signs of a scam, with a quote from New Zealand Customs saying it never asks for duty by text message" width="900">
 
 </div>
 

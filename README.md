@@ -58,7 +58,7 @@ It also works on text from ChatGPT, Gemini or anywhere else: `/fact:check` follo
 
 ### An image
 
-<img src="assets/rooster.en.gif" alt="An angry rooster in a beret next to a cheese marked Roquefort. Two clues: the file is labelled as made by AI and names DALL·E, and real Roquefort is white with blue veins" width="700">
+<img src="assets/rooster-report.en.gif" alt="An angry rooster in a beret next to a cheese marked Roquefort. Two clues: the file is labelled as made by AI and names DALL·E, and real Roquefort is white with blue veins. The report then shows the picture next to these clues" width="700">
 
 ### A video
 

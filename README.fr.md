@@ -55,7 +55,7 @@ Clique sur une source : ton navigateur va directement au passage, s'il gère les
 
 ### Une image
 
-<img src="assets/rooster.fr.gif" alt="Un coq furieux en béret à côté d'un fromage marqué Roquefort. Deux indices : le fichier est étiqueté comme créé par une IA et cite DALL·E, et le vrai roquefort est blanc avec des veines bleues" width="700">
+<img src="assets/rooster-report.fr.gif" alt="Un coq furieux en béret à côté d'un fromage marqué Roquefort. Deux indices : le fichier est étiqueté comme créé par une IA et cite DALL·E, et le vrai roquefort est blanc avec des veines bleues. Le rapport montre ensuite l'image à côté de ces indices" width="700">
 
 ### Une vidéo
 

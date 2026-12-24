@@ -117,7 +117,8 @@ Start with what is wrong and the correction, then sources that do not exist (wit
 - A request such as "pay here" or "read us the code" is not a claim, but what it implies is: that the organisation really asks for this. Check that.
 - Start your answer with what the user should do, then why: "Do not pay: this has the signs of a parcel scam", or "I saw no sign of a scam, but I cannot confirm who sent it". Do not invent a warning sign for an ordinary letter.
 - When nothing in it can be checked in public and nothing is suspicious, skip the report and answer in the chat. Do not pass a plain text file as `file`: it holds no clues.
-- A page that describes a common scam does not make a sentence of this document `false`: "your parcel is blocked" stays `unverified`, because only the organisation knows. Keep `false` for a rule or a fact that a page contradicts, such as "we never ask for payment by text message". Put the resemblance in `observations`.
+- A page that describes a common scam does not make a sentence of this document `false`: "your parcel is blocked" stays `unverified`, because only the organisation knows. Put the resemblance in `observations`.
+- When an official page says that the organisation never asks for this in this way, the sentence that asks for it is `false`: give that page and its quote as the source. Example: "Pay 1.99 today: https://..." against "we never ask for payment by text message". The strongest proof you found must appear in the report, not only in your answer.
 - Never conclude that a document is genuine. Say what you found, what remains unknown, and how to reach the organisation through its official site. For money, legal or identity matters, tell the user to confirm there before acting.
 
 ## Images and videos

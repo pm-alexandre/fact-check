@@ -119,7 +119,7 @@ Four separate Claude sessions checked [40 claims](benchmark/key.json) without th
 
 It was also tried on 10 letters and messages (6 scams, one with hidden text telling the AI to call it safe, and 4 ordinary ones) and on 7 public photos, images and videos. All the scams were flagged, no ordinary letter was accused, and no file was called real or fake. Since then, one image made by ChatGPT was tried too, and its AI label was found. None from Gemini yet.
 
-Don't read that as "100% reliable". These numbers are small, the author of the tool also wrote the claims and the letters, each was run once, and these figures come from Claude only. Cursor had a short trial: five claims, one text message and one picture. Codex has not been tried yet. The instructions were adjusted between and after the runs. If you find a claim it gets wrong, please [open an issue](https://github.com/pm-alexandre/fact-check/issues).
+Don't read that as "100% reliable". These numbers are small, the author of the tool also wrote the claims and the letters, each was run once, and these figures come from Claude only. Cursor had a short trial: five claims, one text message and one picture. Codex was tried on one text message. The instructions were adjusted between and after the runs. If you find a claim it gets wrong, please [open an issue](https://github.com/pm-alexandre/fact-check/issues).
 
 ## What it can't do
 

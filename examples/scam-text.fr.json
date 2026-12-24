@@ -1,0 +1,11 @@
+{
+  "lang": "fr",
+  "kind": "document",
+  "answer": "Douane : votre colis est bloqué. Réglez 1,99 € avant ce soir ou il sera renvoyé : https://mon-colis.example",
+  "claims": [
+    { "text": "Réglez 1,99 € avant ce soir", "verdict": "false",
+      "correction": "La douane ne réclame jamais de paiement par SMS.",
+      "sources": [{ "url": "https://www.douane.gouv.fr/actualites/alerte-aux-messages-frauduleux-de-phishing-ou-hameconnage", "quote": "La douane ne vous contactera jamais par SMS, courriel ou téléphone pour demander le règlement d'un droit de douane" }] }
+  ],
+  "observations": ["Le lien ne mène pas au site officiel de la douane.", "Il te presse : payer ce soir ou perdre le colis."]
+}

@@ -1,0 +1,11 @@
+{
+  "lang": "en",
+  "kind": "document",
+  "answer": "Customs: your parcel is on hold. Pay the $1.99 fee today or it will be sent back: https://my-parcel.example",
+  "claims": [
+    { "text": "Pay the $1.99 fee today", "verdict": "false",
+      "correction": "Customs does not ask for duty by text message.",
+      "sources": [{ "url": "https://customs.govt.nz/about-us/news/media-releases/customs-warns-of-scam-text-messages-in-circulation", "quote": "Customs confirms it will never send customers text messages asking them to pay duty." }] }
+  ],
+  "observations": ["The link does not lead to an official customs site.", "It rushes you: pay today or lose the parcel."]
+}

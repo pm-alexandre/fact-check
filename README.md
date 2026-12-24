@@ -11,7 +11,7 @@ One command checks an AI answer, an article, a document or an image, and shows y
 
 [Français](README.fr.md)
 
-<img src="assets/demo.gif" alt="An AI answer is highlighted claim by claim: one proven, one true with a fake source that gets replaced, two wrong, one without proof, one with a source that does not exist" width="900">
+<img src="assets/demo.gif" alt="A text message says a parcel is on hold and asks for $1.99. The answer: do not pay, it has the signs of a scam, with a quote from New Zealand Customs saying it never asks for duty by text message" width="900">
 
 </div>
 
@@ -28,6 +28,8 @@ Or type the command:
 ```
 
 You get the same answer, highlighted:
+
+<img src="assets/answer.gif" alt="An AI answer is highlighted claim by claim: one proven, one true with a fake source that gets replaced, two wrong, one without proof, one with a source that does not exist" width="700">
 
 - 🟢 **Proven.** The source, and the exact passage.
 - 🔴 **Wrong, or the source does not exist.** With the correction when there is one.
@@ -123,7 +125,7 @@ The report is a file on your computer. The program has no server and no tracking
 
 ## Try the example
 
-The answer in the demo was written on purpose with popular myths and fake references. The checks are real:
+The text message at the top and the AI answer below it were written for the demo: a made-up scam, popular myths, fake references. The first animation is a drawing, but its source and quote come from a [real check](examples/scam-text.json). To run the second one:
 
 ```
 git clone https://github.com/pm-alexandre/fact-check

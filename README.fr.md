@@ -8,7 +8,7 @@ Une commande vérifie une réponse d'IA, un article, un document ou une image, e
 
 [English](README.md)
 
-<img src="assets/demo.gif" alt="Une réponse d'IA est surlignée affirmation par affirmation : une prouvée, une vraie dont la fausse source est remplacée, deux fausses, une sans preuve, une avec une source inexistante" width="900">
+<img src="assets/demo.fr.gif" alt="Un SMS dit qu'un colis est bloqué et réclame 1,99 €. La réponse : ne paie pas, il a les signes d'une arnaque, avec une citation de la douane qui dit ne jamais réclamer de paiement par SMS" width="900">
 
 </div>
 
@@ -25,6 +25,8 @@ Ou tape la commande :
 ```
 
 Tu retrouves la même réponse, surlignée :
+
+<img src="assets/answer.gif" alt="Une réponse d'IA est surlignée affirmation par affirmation : une prouvée, une vraie dont la fausse source est remplacée, deux fausses, une sans preuve, une avec une source inexistante" width="700">
 
 - 🟢 **Prouvé.** Avec la source et le passage exact.
 - 🔴 **Faux, ou source inexistante.** Avec la correction quand il y en a une.
@@ -120,7 +122,7 @@ Le résultat est un fichier sur ton ordinateur. Le programme n'a ni serveur ni s
 
 ## Essayer l'exemple
 
-La réponse de la démo a été écrite exprès avec des idées reçues et de fausses références. Les vérifications, elles, sont réelles :
+Le SMS du haut et la réponse d'IA plus bas ont été écrits pour la démo : une arnaque inventée, des idées reçues, de fausses références. La première animation est un dessin, mais sa source et sa citation viennent d'une [vraie vérification](examples/scam-text.fr.json). Pour lancer la seconde :
 
 ```
 git clone https://github.com/pm-alexandre/fact-check

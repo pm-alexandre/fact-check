@@ -120,7 +120,7 @@ Il a aussi été essayé sur 10 courriers et messages (6 arnaques, dont une avec
 
 ## Ce qu'il ne peut pas faire
 
-- **Une vraie citation peut être mal comprise.** Le programme prouve que le passage existe. C'est ton IA qui décide qu'il tranche la question. Le passage est toujours affiché, pour que tu puisses juger.
+- **Une vraie citation peut être mal comprise.** Le programme prouve que le passage existe. C'est ton IA qui décide qu'il tranche la question. Le rapport affiche le passage avec le texte autour, pour que tu puisses juger.
 - **Les sources aussi peuvent se tromper.** Ouvre la page quand c'est important : santé, droit, argent.
 - **Les études rétractées** ne sont reconnues que sur les pages PubMed et PMC.
 - **Certaines pages sont illisibles** : PDF, pages payantes, sites qui bloquent les robots ou exigent JavaScript. Ces affirmations restent en jaune si aucune autre source n'est trouvée.

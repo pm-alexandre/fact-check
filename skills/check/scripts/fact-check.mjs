@@ -2,7 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { openAll, openPage, containsQuote, looksOffline, normalize, MIN_QUOTE } from './verify.mjs';
+import { openAll, openPage, containsQuote, quoteContext, looksOffline, normalize, MIN_QUOTE } from './verify.mjs';
 import { inspectFile, pictureOf } from './inspect.mjs';
 import { judge, urlsToOpen, validate } from './judge.mjs';
 import { renderReport } from './report.mjs';
@@ -74,7 +74,7 @@ async function report(args) {
       text: c.text, verdict: c.verdict, ...(c.downgraded && { downgradedFrom: c.proposed }),
       ...(c.deadLinks.length && { deadLinks: c.deadLinks }),
       ...(c.retractedLinks.length && { retractedLinks: c.retractedLinks }),
-      sources: c.sources.map((s) => ({ url: s.url, confirmed: s.confirmed, ...(s.doi && { doi: s.doi }), ...(s.reason && { reason: s.reason }) })),
+      sources: c.sources.map((s) => ({ url: s.url, confirmed: s.confirmed, ...(s.doi && { doi: s.doi }), ...(s.reason && { reason: s.reason }), ...(s.around && { around: s.around }) })),
     })),
     links: result.links,
     ...(result.file && { file: result.file }),
@@ -88,7 +88,7 @@ async function quote([url, text]) {
   if (normalize(text).length < MIN_QUOTE) { console.error(`The quote must be at least ${MIN_QUOTE} characters.`); return 2; }
   const page = await openPage(url);
   const found = page.status === 'ok' && containsQuote(page.text, text);
-  console.log(JSON.stringify({ found, page: page.status, detail: page.detail, ...(page.retracted && { retracted: true }), ...(looksOffline([page]) && { warning: OFFLINE }) }));
+  console.log(JSON.stringify({ found, page: page.status, detail: page.detail, ...(found && { around: quoteContext(page.text, text) }), ...(page.retracted && { retracted: true }), ...(looksOffline([page]) && { warning: OFFLINE }) }));
   return found && !page.retracted ? 0 : 1;
 }
 

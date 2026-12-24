@@ -123,7 +123,7 @@ Don't read that as "100% reliable". These numbers are small, the author of the t
 
 ## What it can't do
 
-- **A real quote can be misread.** The program proves that the passage exists. Your AI decides that it settles the claim. The passage is always shown, so you can judge.
+- **A real quote can be misread.** The program proves that the passage exists. Your AI decides that it settles the claim. The report shows the passage with the text around it, so you can judge.
 - **Sources can be wrong too.** Open the page when it matters: health, law, money.
 - **Retracted studies** are only recognised on PubMed and PMC pages.
 - **Some pages can't be read**: PDFs, paywalls, sites that block robots or need JavaScript. Those claims stay yellow unless another source is found.

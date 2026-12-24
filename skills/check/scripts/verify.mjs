@@ -132,9 +132,9 @@ export function normalize(text) {
     .trim();
 }
 
-export function containsQuote(pageText, quote) {
+function locate(pageText, quote) {
   const needle = normalize(quote).replace(/^["']+|["']+$/g, '');
-  if (needle.length < MIN_QUOTE) return false;
+  if (needle.length < MIN_QUOTE) return null;
   const page = normalize(pageText);
   const word = /[\p{L}\p{N}]/u;
   // Whole words only: "1 million people died" must not match inside "21 million people died".
@@ -145,9 +145,48 @@ export function containsQuote(pageText, quote) {
     const after = page[at + needle.length];
     const cutsNumber = (/\d/.test(needle[0]) && /[.,]/.test(before ?? '') && /\d/.test(page[at - 2] ?? ''))
       || (/\d$/.test(needle) && /[.,]/.test(after ?? '') && /\d/.test(page[at + needle.length + 1] ?? ''));
-    if (!cutsNumber && !(spaced(before) && spaced(needle[0])) && !(spaced(after) && spaced(needle.at(-1)))) return true;
+    if (!cutsNumber && !(spaced(before) && spaced(needle[0])) && !(spaced(after) && spaced(needle.at(-1)))) return { page, at, needle };
   }
-  return false;
+  return null;
+}
+
+export const containsQuote = (pageText, quote) => locate(pageText, quote) !== null;
+
+const MAX_AROUND = 280;
+const sentences = (text) => [...new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text)].map((s) => s.segment);
+const ended = (text) => /[.!?。！？]["'”’»)\]]*\s*$/.test(text);
+
+/** The page's own words just before and after a quote, so that a reader can see whether it was taken out of context. */
+export function quoteContext(pageText, quote) {
+  const hit = locate(pageText, quote);
+  if (!hit) return null;
+  // The match was made on simplified text. Counting what is not a space leads back to the same place in the original.
+  const solid = (text) => text.replace(/\s/g, '').length;
+  const from = solid(hit.page.slice(0, hit.at));
+  const to = from + solid(hit.needle);
+  let seen = 0;
+  let start = -1;
+  let end = -1;
+  for (const m of pageText.matchAll(/\S\p{M}*/gu)) {
+    const size = m[0].length === 1 && m[0] < '\x7f' ? 1 : solid(normalize(m[0]));
+    if (seen === from && size) start = m.index;
+    seen += size;
+    if (seen >= to) { end = m.index + m[0].length; break; }
+  }
+  // Any doubt about the place: better no context than the wrong one.
+  if (start === -1 || end === -1 || normalize(pageText.slice(start, end)) !== hit.needle) return null;
+
+  let before = pageText.slice(Math.max(0, start - 1000), start);
+  let after = pageText.slice(end, end + 1000);
+  // One whole sentence on each side, plus the rest of the quote's own sentence.
+  before = sentences(before).slice(ended(before) ? -1 : -2).join('');
+  after = sentences(after).slice(0, ended(pageText.slice(start, end)) ? 1 : 2).join('');
+  if (before.length > MAX_AROUND) before = before.slice(-MAX_AROUND).replace(/^\S*\s/, '');
+  if (after.length > MAX_AROUND) after = after.slice(0, MAX_AROUND).replace(/\s\S*$/, '');
+  return {
+    before: (before.trim() && start > before.length ? '… ' : '') + before.trimStart(),
+    after: after.trimEnd() + (after.trim() && end + after.length < pageText.length ? ' …' : ''),
+  };
 }
 
 // ---------- DOI ----------

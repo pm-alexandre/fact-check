@@ -47,7 +47,7 @@ const STRINGS = {
     supported: 'Proven', false: 'Wrong', 'broken-source': 'Source does not exist', 'replaced-source': 'True, but its source does not exist',
     tallyUnproven: 'without proof', tallyReplaced: 'true with a dead source', noOther: 'No other source was confirmed either.', realSource: 'A real source:',
     unverified: 'No proof found',
-    instead: 'Instead', open: 'See it on the page', copy: 'Copy', copied: 'Copied ✓', confirmed: 'Quote found on the page',
+    instead: 'Instead', open: 'See it on the page', copy: 'Copy', copied: 'Copied ✓', confirmed: 'Quote found on the page', around: 'In grey, the text around it.',
     deadLink: 'This address leads nowhere:', retractedLink: 'The study cited here was retracted, so it proves nothing:',
     reasons: {
       'quote-not-found': 'The quote is not on this page.', 'quote-too-short': 'The quote is too short to prove anything.',
@@ -77,7 +77,7 @@ const STRINGS = {
     supported: 'Prouvé', false: 'Faux', 'broken-source': 'Source inexistante', 'replaced-source': 'Vrai, mais sa source n’existe pas',
     tallyUnproven: 'sans preuve', tallyReplaced: 'vrai mais source inexistante', noOther: 'Aucune autre source n’a pu être confirmée non plus.', realSource: 'Une vraie source :',
     unverified: 'Aucune preuve trouvée',
-    instead: 'En réalité', open: 'Voir sur la page', copy: 'Copier', copied: 'Copié ✓', confirmed: 'Citation trouvée sur la page',
+    instead: 'En réalité', open: 'Voir sur la page', copy: 'Copier', copied: 'Copié ✓', confirmed: 'Citation trouvée sur la page', around: 'En gris, le texte autour.',
     deadLink: 'Cette adresse ne mène nulle part :', retractedLink: 'L’étude citée ici a été rétractée, elle ne prouve donc rien :',
     reasons: {
       'quote-not-found': 'La citation n’est pas sur cette page.', 'quote-too-short': 'La citation est trop courte pour prouver quoi que ce soit.',
@@ -144,13 +144,15 @@ function doiHtml(doi, t) {
   return `<p class="doi">DOI <a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(doi)}</a> <button type="button" class="copy" data-copy="${escapeHtml(doi)}" data-done="${t.copied}" aria-live="polite" hidden>${t.copy}</button></p>`;
 }
 
+const around = (text) => (text?.trim() ? `<span>${escapeHtml(text)}</span>` : '');
+
 function sourceHtml(s, t) {
   const name = escapeHtml(s.title || hostOf(s.url));
   if (!s.confirmed) {
     return `<div class="source off"><p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${escapeHtml(t.reasons[s.reason] ?? s.reason)}</small></p>${doiHtml(s.doi, t)}</div>`;
   }
-  return `<div class="source"><blockquote>${escapeHtml(s.quote)}</blockquote>
-<p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${t.confirmed}</small></p>
+  return `<div class="source"><blockquote>${around(s.around?.before)}<b>${escapeHtml(s.quote)}</b>${around(s.around?.after)}</blockquote>
+<p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${t.confirmed}${s.around?.before.trim() || s.around?.after.trim() ? `. ${t.around}` : ''}</small></p>
 ${doiHtml(s.doi, t)}
 <a class="go" href="${escapeHtml(quoteLink(s.url, s.quote))}" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></div>`;
 }
@@ -243,6 +245,7 @@ h3{display:flex;align-items:center;gap:9px;font-size:1rem;color:var(--c)}
 .fix{font-size:1.02rem}
 .source{display:grid;gap:6px;margin-top:4px}
 blockquote{font:.88rem/1.55 ui-monospace,Consolas,monospace;background:var(--desk);padding:10px 12px;border-radius:4px}
+blockquote b{font-weight:700}blockquote span{color:var(--soft)}
 small{color:var(--soft);font-size:.82rem}
 code{font-size:.85em}
 .doi{font-size:.88rem;color:var(--soft)}.doi a{color:var(--ink);font-family:ui-monospace,Consolas,monospace}

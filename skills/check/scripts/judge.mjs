@@ -1,5 +1,5 @@
 // Turns the AI's proposed verdicts into final ones. The rule: no confirmed quote, no colour.
-import { containsQuote, normalize, MIN_QUOTE } from './verify.mjs';
+import { containsQuote, quoteContext, normalize, MIN_QUOTE } from './verify.mjs';
 
 const VERDICTS = ['supported', 'false', 'unverified'];
 
@@ -68,7 +68,7 @@ function checkSource(source, page) {
   if (page.retracted) return { ...base, confirmed: false, reason: 'retracted' };
   if (normalize(source.quote).length < MIN_QUOTE) return { ...base, confirmed: false, reason: 'quote-too-short' };
   const confirmed = containsQuote(page.text, source.quote);
-  return { ...base, confirmed, reason: confirmed ? '' : 'quote-not-found' };
+  return { ...base, confirmed, reason: confirmed ? '' : 'quote-not-found', around: confirmed ? quoteContext(page.text, source.quote) : null };
 }
 
 export function judge(input, pages, file = null) {

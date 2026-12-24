@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { grade, score } from '../benchmark/score.mjs';
 import path from 'node:path';
-import { containsQuote, findDoi, htmlToText, isPublicAddress, looksOffline, ncbiRecord, openAll, openPage, readPmc, readPubmed } from '../skills/check/scripts/verify.mjs';
+import { containsQuote, quoteContext, findDoi, htmlToText, isPublicAddress, looksOffline, ncbiRecord, openAll, openPage, readPmc, readPubmed } from '../skills/check/scripts/verify.mjs';
 import { judge, linksIn, urlsToOpen, validate } from '../skills/check/scripts/judge.mjs';
 import { inspectFile, pictureOf } from '../skills/check/scripts/inspect.mjs';
 import { quoteLink, renderReport } from '../skills/check/scripts/report.mjs';
@@ -323,4 +323,19 @@ test('the report shows the picture that was checked, and nothing else', async ()
   assert.ok(!report('https://example.com/a.png').includes('<img'));
   assert.ok(!report('data:image/png;base64,AAAA" onerror="x').includes('<img'));
   assert.ok(!report('').includes('<img'));
+});
+
+test('the text around a quote is shown as the page has it', () => {
+  const page = 'Menu Home. Critics made a claim. They said that “coffee  cures every cold” in 2019. Later trials found no effect. More text here.';
+  assert.deepEqual(quoteContext(page, 'coffee cures every cold'), { before: '… Critics made a claim. They said that “', after: '” in 2019. Later trials found no effect. …' });
+  assert.deepEqual(quoteContext('Coffee cures every cold.', 'coffee cures every cold.'), { before: '', after: '' });
+  // Characters that change length when simplified must not shift the place.
+  const odd = 'Ste\u0301phane a dit… Voilà ½ ﬁn. L\u00ade café guérit le rhume. C’est faux.';
+  assert.deepEqual(quoteContext(odd, 'Le café guérit le rhume.'), { before: 'Ste\u0301phane a dit… Voilà ½ ﬁn. ', after: ' C’est faux.' });
+  assert.equal(quoteContext(page, 'coffee cures every fever'), null);
+  const long = quoteContext(`${'word '.repeat(400)}the quote is right here ${'word '.repeat(400)}`, 'the quote is right here');
+  assert.ok(long.before.length < 290 && long.after.length < 290);
+  const claim = { text: 'Tea works', verdict: 'supported', sources: [{ url: 'https://p.org', quote: 'tea works very well indeed' }] };
+  const html = renderReport(judge({ answer: 'Tea works', claims: [claim] }, new Map([['https://p.org', ok('Nobody proved that <b>tea works very well indeed</b>.')]])));
+  assert.ok(html.includes('<span>Nobody proved that &lt;b&gt;</span><b>tea works very well indeed</b><span>&lt;/b&gt;.</span>'));
 });

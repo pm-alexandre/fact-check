@@ -1,6 +1,6 @@
 // Reads what a file says about its own origin: AI labels, editing software, camera, dates.
 // These are clues, never proof: metadata can be removed, copied or forged. No dependencies.
-import { open } from 'node:fs/promises';
+import { open, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
@@ -364,4 +364,16 @@ export async function inspectFile(name) {
     else return { name: path.basename(name), type: 'unknown', clues: [{ code: 'unsupported', detail: '', warning: false }] };
     return { name: path.basename(name), type, clues: interpret(meta).map((c) => ({ ...c, warning: WARNINGS.has(c.code) })) };
   } finally { await file.close(); }
+}
+
+const MAX_PICTURE = 15 * 1024 * 1024;
+
+/** The picture itself, ready to be placed in the report. Empty when browsers cannot show it or when it is too large. */
+export async function pictureOf(name) {
+  if ((await stat(name)).size > MAX_PICTURE) return '';
+  const buf = await readFile(name);
+  const start = latin(buf.subarray(0, 12));
+  const type = start.startsWith('\xff\xd8\xff') ? 'jpeg' : start.startsWith('\x89PNG') ? 'png' : start.startsWith('GIF8') ? 'gif'
+    : start.startsWith('RIFF') && start.endsWith('WEBP') ? 'webp' : start.endsWith('ftypavif') ? 'avif' : '';
+  return type && `data:image/${type};base64,${buf.toString('base64')}`;
 }

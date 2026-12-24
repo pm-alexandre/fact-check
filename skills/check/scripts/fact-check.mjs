@@ -2,8 +2,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { openAll, openPage, containsQuote, normalize, MIN_QUOTE } from './verify.mjs';
-import { inspectFile } from './inspect.mjs';
+import { openAll, openPage, containsQuote, looksOffline, normalize, MIN_QUOTE } from './verify.mjs';
+import { inspectFile, pictureOf } from './inspect.mjs';
 import { judge, urlsToOpen, validate } from './judge.mjs';
 import { renderReport } from './report.mjs';
 
@@ -21,6 +21,8 @@ const HELP = `fact-check - check an answer, an article or a file against real so
   node fact-check.mjs inspect <file>
       Reads what an image, video, PDF or Office file says about its origin.
 `;
+
+const OFFLINE = 'No page could be reached, so nothing was checked online. Some agents run commands without internet access: ask the user to allow it for this command, then run it again.';
 
 function openInBrowser(file) {
   const [cmd, args] = process.platform === 'win32' ? ['explorer.exe', [file]]
@@ -56,10 +58,16 @@ async function report(args) {
       return 2;
     }
   }
-  const result = judge(input, await openAll(urlsToOpen(input)), inspected);
+  let picture = '';
+  // A picture that cannot be shown must not stop the check.
+  for (const name of [input.preview, input.file]) if (name && !picture) picture = await pictureOf(name).catch(() => '');
+  const pages = await openAll(urlsToOpen(input));
+  const offline = looksOffline([...pages.values()]);
+  const result = judge(input, pages, inspected);
   const file = path.resolve(out);
-  await writeFile(file, renderReport(result));
+  await writeFile(file, renderReport({ ...result, picture }));
   console.log(JSON.stringify({
+    ...(offline && { warning: OFFLINE }),
     report: file,
     totals: result.totals,
     claims: result.claims.map((c) => ({
@@ -71,7 +79,7 @@ async function report(args) {
     links: result.links,
     ...(result.file && { file: result.file }),
   }, null, 2));
-  if (open) openInBrowser(file);
+  if (open && !offline) openInBrowser(file);
   return 0;
 }
 
@@ -80,7 +88,7 @@ async function quote([url, text]) {
   if (normalize(text).length < MIN_QUOTE) { console.error(`The quote must be at least ${MIN_QUOTE} characters.`); return 2; }
   const page = await openPage(url);
   const found = page.status === 'ok' && containsQuote(page.text, text);
-  console.log(JSON.stringify({ found, page: page.status, detail: page.detail, ...(page.retracted && { retracted: true }) }));
+  console.log(JSON.stringify({ found, page: page.status, detail: page.detail, ...(page.retracted && { retracted: true }), ...(looksOffline([page]) && { warning: OFFLINE }) }));
   return found && !page.retracted ? 0 : 1;
 }
 
@@ -89,7 +97,7 @@ const READ_LIMIT = 12_000;
 async function read([url, find]) {
   if (!url) { console.error(HELP); return 2; }
   const page = await openPage(url);
-  if (page.status !== 'ok') { console.log(JSON.stringify({ page: page.status, detail: page.detail })); return 1; }
+  if (page.status !== 'ok') { console.log(JSON.stringify({ page: page.status, detail: page.detail, ...(looksOffline([page]) && { warning: OFFLINE }) })); return 1; }
   console.log(`# ${page.title || url}${page.doi ? `\nDOI: ${page.doi}` : ''}${page.retracted ? '\nRETRACTED: this study cannot be used as proof.' : ''}\n`);
   if (!find) {
     console.log(page.text.slice(0, READ_LIMIT));

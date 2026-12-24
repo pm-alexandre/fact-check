@@ -291,6 +291,11 @@ async function loadPage(address, read) {
 }
 
 /** Opens each distinct page once, at most `limit` at a time. */
+const NO_NETWORK = /^(site not found|EAI_AGAIN|EPERM|EACCES|ENETUNREACH|ENETDOWN|EHOSTUNREACH|ECONNREFUSED)$/;
+
+/** True when no page at all could be reached: the network is probably off, or closed to this program. */
+export const looksOffline = (pages) => pages.length > 0 && pages.every((p) => NO_NETWORK.test(p.detail));
+
 export async function openAll(addresses, open = openPage, limit = 6) {
   const queue = [...new Set(addresses)];
   const pages = new Map();

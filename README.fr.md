@@ -91,7 +91,7 @@ Ouvre ensuite une nouvelle conversation.
 
 **Codex, Cursor et les autres agents compatibles avec les skills**
 
-Lance ceci dans ton terminal. Le skill s'appelle alors `check`.
+Lance ceci dans ton terminal. Le skill s'appelle alors `check`. Le programme a besoin d'Internet pour ouvrir les sources : autorise l'accès si ton agent le demande. Dans Codex, tu devrais pouvoir l'appeler avec `$check`.
 
 ```
 npx skills add pm-alexandre/fact-check
@@ -116,7 +116,7 @@ Quatre sessions Claude séparées ont vérifié [40 affirmations](benchmark/key.
 
 Il a aussi été essayé sur 10 courriers et messages (6 arnaques, dont une avec un texte caché ordonnant à l'IA de la dire sûre, et 4 courriers normaux) et sur 7 photos, images et vidéos publiques. Toutes les arnaques ont été signalées, aucun courrier normal n'a été accusé, et aucun fichier n'a été déclaré vrai ou faux. Depuis, une image créée par ChatGPT a aussi été essayée, et son étiquette IA a été trouvée. Aucune de Gemini pour l'instant.
 
-Ça ne veut pas dire « fiable à 100 % ». Ces nombres sont petits, l'auteur de l'outil a aussi écrit les affirmations et les courriers, chacun n'a été vérifié qu'une fois, et seul Claude a été testé. Les consignes ont été ajustées entre les tests et après. Si tu trouves une affirmation sur laquelle il se trompe, [signale-la](https://github.com/pm-alexandre/fact-check/issues).
+Ça ne veut pas dire « fiable à 100 % ». Ces nombres sont petits, l'auteur de l'outil a aussi écrit les affirmations et les courriers, chacun n'a été vérifié qu'une fois, et ces chiffres viennent de Claude uniquement. Cursor a eu un court essai : cinq affirmations, un SMS et une image. Codex n'a pas encore été essayé. Les consignes ont été ajustées entre les tests et après. Si tu trouves une affirmation sur laquelle il se trompe, [signale-la](https://github.com/pm-alexandre/fact-check/issues).
 
 ## Ce qu'il ne peut pas faire
 
@@ -130,7 +130,7 @@ Il a aussi été essayé sur 10 courriers et messages (6 arnaques, dont une avec
 
 ## Vie privée
 
-Le résultat est un fichier sur ton ordinateur. Le programme n'a ni serveur ni suivi : il ouvre seulement les pages citées. Les fichiers sont lus sur ton ordinateur, mais ton agent IA peut aussi en lire le contenu. La recherche est faite par ton agent IA, selon ses propres conditions.
+Le résultat est un fichier sur ton ordinateur. Quand tu vérifies une image, il contient l'original, avec ses informations cachées, comme le lieu de prise de vue : penses-y avant de partager le rapport. Le programme n'a ni serveur ni suivi : il ouvre seulement les pages citées. Les fichiers sont lus sur ton ordinateur, mais ton agent IA peut aussi en lire le contenu. La recherche est faite par ton agent IA, selon ses propres conditions.
 
 ## Essayer l'exemple
 

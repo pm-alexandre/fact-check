@@ -30,6 +30,7 @@ export function validate(input) {
   const fileOnly = typeof input.file === 'string' && !input.claims?.length;
   if (input.file !== undefined && typeof input.file !== 'string') errors.push('"file" must be the path of the file being checked');
   if (input.observations !== undefined && !(Array.isArray(input.observations) && input.observations.every((o) => typeof o === 'string'))) errors.push('"observations" must be a list of sentences');
+  if (input.preview !== undefined && typeof input.preview !== 'string') errors.push('"preview" must be the path of a picture');
   if (fileOnly) return errors;
   if (typeof input.answer !== 'string' || !input.answer.trim()) errors.push('"answer" must be the full text being checked');
   if (!Array.isArray(input.claims) || !input.claims.length) errors.push('"claims" must be a non-empty list');

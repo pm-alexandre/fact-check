@@ -6,9 +6,9 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { grade, score } from '../benchmark/score.mjs';
 import path from 'node:path';
-import { containsQuote, findDoi, htmlToText, isPublicAddress, ncbiRecord, openAll, openPage, readPmc, readPubmed } from '../skills/check/scripts/verify.mjs';
+import { containsQuote, findDoi, htmlToText, isPublicAddress, looksOffline, ncbiRecord, openAll, openPage, readPmc, readPubmed } from '../skills/check/scripts/verify.mjs';
 import { judge, linksIn, urlsToOpen, validate } from '../skills/check/scripts/judge.mjs';
-import { inspectFile } from '../skills/check/scripts/inspect.mjs';
+import { inspectFile, pictureOf } from '../skills/check/scripts/inspect.mjs';
 import { quoteLink, renderReport } from '../skills/check/scripts/report.mjs';
 
 const ok = (text) => ({ status: 'ok', detail: 'HTTP 200', text, title: 'Page' });
@@ -304,4 +304,23 @@ test('a WebM video gives its software, camera and AI label', async () => {
     assert.deepEqual((await read(streamed, info.subarray(0, 20))).clues.map((c) => c.code), ['no-metadata']);
     assert.deepEqual((await read(streamed, Buffer.alloc(40))).clues.map((c) => c.code), ['no-metadata']);
   } finally { await rm(dir, { recursive: true, force: true }); }
+});
+
+test('a closed network is told apart from a page that does not exist', () => {
+  const page = (status, detail) => ({ status, detail, text: '' });
+  assert.equal(looksOffline([page('error', 'site not found'), page('error', 'EPERM')]), true);
+  assert.equal(looksOffline([page('missing', 'site not found'), page('missing', 'HTTP 404')]), false);
+  assert.equal(looksOffline([page('error', 'EAI_AGAIN'), page('ok', 'HTTP 200')]), false);
+  assert.equal(looksOffline([]), false);
+});
+
+test('the report shows the picture that was checked, and nothing else', async () => {
+  const picture = await pictureOf(fileURLToPath(new URL('../examples/rooster.webp', import.meta.url)));
+  assert.match(picture, /^data:image\/webp;base64,/);
+  assert.equal(await pictureOf(fileURLToPath(new URL('../README.md', import.meta.url))), '');
+  const report = (shown) => renderReport({ ...judge({ kind: 'document', file: 'a' }, new Map(), { name: '"><b>.webp', type: 'image', clues: [] }), picture: shown });
+  assert.ok(report(picture).includes(`<img src="${picture}" alt="&quot;&gt;&lt;b&gt;.webp">`));
+  assert.ok(!report('https://example.com/a.png').includes('<img'));
+  assert.ok(!report('data:image/png;base64,AAAA" onerror="x').includes('<img'));
+  assert.ok(!report('').includes('<img'));
 });

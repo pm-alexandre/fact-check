@@ -173,13 +173,15 @@ ${shown.map((s) => sourceHtml(s, t)).join('\n')}
 }
 
 function fileHtml(result, t) {
-  if (!result.file && !result.observations.length) return '';
+  const picture = /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/.test(result.picture ?? '') ? result.picture : '';
+  if (!result.file && !result.observations.length && !picture) return '';
   const clues = (result.file?.clues ?? []).map((c) => `<li class="${c.warning ? 'maybe' : 'info'}"><span class="mark" aria-hidden="true">${c.warning ? '!' : 'i'}</span><span>${escapeHtml(t.clue[c.code] ?? c.code)}${c.detail ? `<br><small>${escapeHtml(c.detail)}</small>` : ''}</span></li>`).join('\n');
-  return `<section class="file">
+  return `<section class="file${picture ? ' pictured' : ''}">
+${picture ? `<img src="${picture}" alt="${escapeHtml(result.file?.name ?? '')}">\n<div>` : ''}
 ${result.file ? `<h2>${t.clues} · ${escapeHtml(result.file.name)}</h2>\n<ul>${clues}</ul>` : ''}
 ${result.observations.length ? `<h2>${t.observed}</h2><ul class="seen">${result.observations.map((o) => `<li>${escapeHtml(o)}</li>`).join('')}</ul><p><small>${t.observedNote}</small></p>` : ''}
 <p><small>${t.cluesNote}</small></p>
-</section>`;
+${picture ? '</div>\n' : ''}</section>`;
 }
 
 export function renderReport(result) {
@@ -197,7 +199,7 @@ export function renderReport(result) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-${COPY_HASH}'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-${COPY_HASH}'">
 <title>${escapeHtml(headline)} ${t.title}</title>
 <style>
 :root{color-scheme:light dark;--desk:#dfe5e3;--paper:#fcfdfc;--ink:#17211e;--soft:#56625e;--line:#b9c4c0;
@@ -222,9 +224,11 @@ h3,p,blockquote{margin:0}
 .claim{color:inherit;text-decoration:none;background:var(--b);padding:2px 3px;border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 .claim:hover,.claim:target{outline:2px solid var(--c)}
 .claim sup{color:var(--c);font-weight:700;font-size:.68em;margin-left:3px;line-height:0}
+h1+.file{margin-top:32px}
 .info{--c:var(--soft);--b:var(--desk)}
 .file{background:var(--paper);padding:26px;margin-bottom:40px}.file ul{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:12px}
 .file .seen{list-style:disc;padding-left:22px}.file ul:not(.seen) li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:11px}
+.pictured{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:30px;align-items:start}.pictured img{display:block;max-width:100%;max-height:560px;margin:auto;border-radius:4px}
 .claim del,.said del{color:var(--bad);text-decoration-thickness:2px}
 .paper{background:var(--paper);padding:30px 26px 40px;--z:10px;
 -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/calc(var(--z)*2) var(--z) repeat-x,linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat;
@@ -246,7 +250,7 @@ code{font-size:.85em}
 .go{color:var(--ink);font-weight:600;justify-self:start;text-underline-offset:3px}
 a:focus-visible,button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 footer{margin-top:44px;color:var(--soft);font-size:.88rem;max-width:70ch}
-@media(max-width:820px){main{padding:28px 16px 48px}.cols{grid-template-columns:minmax(0,1fr)}.paper{padding:24px 18px 34px}}
+@media(max-width:820px){main{padding:28px 16px 48px}.cols,.pictured{grid-template-columns:minmax(0,1fr)}.paper{padding:24px 18px 34px}}
 </style>
 </head>
 <body>

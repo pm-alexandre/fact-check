@@ -77,7 +77,7 @@ Write JSON to a temporary folder, not to the user's project:
 ```
 
 - For anything other than an AI answer, add `"kind": "document"`. Then `answer` holds the passages you check, copied exactly, one per line.
-- For a file on disk, add `"file": "<path>"`. The program reads its clues and shows them in the report.
+- For a file on disk, add `"file": "<path>"`. The program reads its clues and shows them in the report, with the picture itself. For a video, a PDF or a screenshot, add `"preview": "<path>"` with one frame or page saved as a JPG or PNG.
 - `lang` is the language of the report: `en` or `fr`. Write `correction` and `note` in the user's language too. For a text in several languages, use the language the user writes in.
 - `correction` says only what your quotes prove. A detail that no quote covers, such as an extra name or date, needs its own source or stays out.
 - `supported`: the passage says the same thing, including the number, the date and the scope.
@@ -92,6 +92,8 @@ node "<skill>/scripts/fact-check.mjs" report "<claims.json>" --out "fact-check-r
 ```
 
 The program opens every page itself. A verdict without a confirmed quote becomes `unverified`, and it reports links in the answer that lead nowhere: `replaced-source` means the claim is proven by the source you found, `broken-source` that nothing else confirmed it. If the output shows `downgradedFrom`, look once for a better passage or page and run it again. Then accept the result.
+
+If the output has a `warning` about internet access, the report proves nothing yet. Ask the user to allow network access for this command and run it again. If it stays closed, say that the quotes could not be confirmed.
 
 Without Node.js, tell the user that the quotes could not be confirmed by the program and give your findings in the chat, without calling anything proven.
 
@@ -115,6 +117,7 @@ Start with what is wrong and the correction, then sources that do not exist (wit
 - A request such as "pay here" or "read us the code" is not a claim, but what it implies is: that the organisation really asks for this. Check that.
 - Start your answer with what the user should do, then why: "Do not pay: this has the signs of a parcel scam", or "I saw no sign of a scam, but I cannot confirm who sent it". Do not invent a warning sign for an ordinary letter.
 - When nothing in it can be checked in public and nothing is suspicious, skip the report and answer in the chat. Do not pass a plain text file as `file`: it holds no clues.
+- A page that describes a common scam does not make a sentence of this document `false`: "your parcel is blocked" stays `unverified`, because only the organisation knows. Keep `false` for a rule or a fact that a page contradicts, such as "we never ask for payment by text message". Put the resemblance in `observations`.
 - Never conclude that a document is genuine. Say what you found, what remains unknown, and how to reach the organisation through its official site. For money, legal or identity matters, tell the user to confirm there before acting.
 
 ## Images and videos

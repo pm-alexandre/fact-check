@@ -39,7 +39,7 @@ Search the web for each claim, and look for what would prove it wrong as hard as
 
 - Prefer the primary source: the study, the law, the official docs, the organisation itself.
 - Prefer normal web pages. The program cannot read PDFs, or pages that block robots or need JavaScript.
-- For health and biology, PubMed (`https://pubmed.ncbi.nlm.nih.gov/<number>/`) and PMC pages work, also when the publisher's site is blocked. The program refuses a study that PubMed lists as retracted. When the claim itself cites such a study, look for other evidence; without any, propose `unverified`.
+- For health and biology, PubMed (`https://pubmed.ncbi.nlm.nih.gov/<number>/`) and PMC pages work, also when the publisher's site is blocked. For other studies, use the DOI address (`https://doi.org/10...`): when the publisher blocks the program, it reads the abstract from Europe PMC or OpenAlex instead and says so with `abstractFrom`. An abstract leaves out details and limits, so never use it to prove more than it says. The program refuses a study that these libraries list as retracted. When the claim itself cites such a study, look for other evidence; without any, propose `unverified`.
 - Copy one continuous passage of at least 15 characters, exactly as the page has it, in the page's own language. Never join pieces, shorten with "...", translate, or fix a typo.
 - The passage must settle the claim by itself. A page about the same subject proves nothing. When the proof stands in two places, give each one as its own entry in `sources`, even on the same page.
 - For "never", "only" or "the first", you need a passage that says so, or one counterexample. Not having found any is not proof.

@@ -1,7 +1,10 @@
 # Separate from test.yml: GitHub sometimes has no free Mac and cancels these jobs,
 # which would turn the README badge red although nothing is broken.
 name: tests (macOS)
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:

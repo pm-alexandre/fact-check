@@ -47,7 +47,7 @@ const STRINGS = {
     supported: 'Proven', false: 'Wrong', 'broken-source': 'Source does not exist', 'replaced-source': 'True, but its source does not exist',
     tallyUnproven: 'without proof', tallyReplaced: 'true with a dead source', noOther: 'No other source was confirmed either.', realSource: 'A real source:',
     unverified: 'No proof found',
-    instead: 'Instead', open: 'See it on the page', copy: 'Copy', copied: 'Copied ✓', confirmed: 'Quote found on the page', around: 'In grey, the text around it.',
+    instead: 'Instead', open: 'See it on the page', copy: 'Copy', copied: 'Copied ✓', confirmed: 'Quote found on the page', confirmedVia: (name) => `Quote found in the summary of the study, as kept by ${name}`, around: 'In grey, the text around it.',
     deadLink: 'This address leads nowhere:', retractedLink: 'The study cited here was retracted, so it proves nothing:',
     reasons: {
       'quote-not-found': 'The quote is not on this page.', 'quote-too-short': 'The quote is too short to prove anything.',
@@ -77,7 +77,7 @@ const STRINGS = {
     supported: 'Prouvé', false: 'Faux', 'broken-source': 'Source inexistante', 'replaced-source': 'Vrai, mais sa source n’existe pas',
     tallyUnproven: 'sans preuve', tallyReplaced: 'vrai mais source inexistante', noOther: 'Aucune autre source n’a pu être confirmée non plus.', realSource: 'Une vraie source :',
     unverified: 'Aucune preuve trouvée',
-    instead: 'En réalité', open: 'Voir sur la page', copy: 'Copier', copied: 'Copié ✓', confirmed: 'Citation trouvée sur la page', around: 'En gris, le texte autour.',
+    instead: 'En réalité', open: 'Voir sur la page', copy: 'Copier', copied: 'Copié ✓', confirmed: 'Citation trouvée sur la page', confirmedVia: (name) => `Citation trouvée dans le résumé de l’étude, conservé par ${name}`, around: 'En gris, le texte autour.',
     deadLink: 'Cette adresse ne mène nulle part :', retractedLink: 'L’étude citée ici a été rétractée, elle ne prouve donc rien :',
     reasons: {
       'quote-not-found': 'La citation n’est pas sur cette page.', 'quote-too-short': 'La citation est trop courte pour prouver quoi que ce soit.',
@@ -152,9 +152,9 @@ function sourceHtml(s, t) {
     return `<div class="source off"><p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${escapeHtml(t.reasons[s.reason] ?? s.reason)}</small></p>${doiHtml(s.doi, t)}</div>`;
   }
   return `<div class="source"><blockquote>${around(s.around?.before)}<b>${escapeHtml(s.quote)}</b>${around(s.around?.after)}</blockquote>
-<p>${name}<br><small>${escapeHtml(hostOf(s.url))} · ${t.confirmed}${s.around?.before.trim() || s.around?.after.trim() ? `. ${t.around}` : ''}</small></p>
+<p>${name}<br><small>${escapeHtml(hostOf(s.via?.url ?? s.url))} · ${s.via ? t.confirmedVia(escapeHtml(s.via.name)) : t.confirmed}${s.around?.before.trim() || s.around?.after.trim() ? `. ${t.around}` : ''}</small></p>
 ${doiHtml(s.doi, t)}
-<a class="go" href="${escapeHtml(quoteLink(s.url, s.quote))}" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></div>`;
+<a class="go" href="${escapeHtml(quoteLink(s.via?.url ?? s.url, s.quote))}" target="_blank" rel="noopener noreferrer">${t.open} ↗</a></div>`;
 }
 
 function claimHtml(c, i, t) {

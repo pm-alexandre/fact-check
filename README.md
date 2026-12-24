@@ -125,7 +125,8 @@ Don't read that as "100% reliable". These numbers are small, the author of the t
 
 - **A real quote can be misread.** The program proves that the passage exists. Your AI decides that it settles the claim. The report shows the passage with the text around it, so you can judge.
 - **Sources can be wrong too.** Open the page when it matters: health, law, money.
-- **Retracted studies** are only recognised on PubMed and PMC pages.
+- **Studies are often read from their summary only.** Most publishers block programs, so the summary comes from Europe PMC or OpenAlex, two free libraries. The report says when that happens.
+- **Retracted studies** are recognised when PubMed, Europe PMC or OpenAlex lists them as retracted.
 - **Some pages can't be read**: PDFs, paywalls, sites that block robots or need JavaScript. Those claims stay yellow unless another source is found.
 - **A file can lie or stay silent.** The information inside it can be removed, copied or forged. Messaging apps and websites often strip it. No clue does not mean genuine.
 - Digital signatures and Content Credentials are detected, not validated.
@@ -133,7 +134,7 @@ Don't read that as "100% reliable". These numbers are small, the author of the t
 
 ## Privacy
 
-The report is a file on your computer. When you check a picture, the report contains the original, with any hidden information such as the place it was taken: keep that in mind before you share the report. The program has no server and no tracking: it only opens the pages cited. Files are read on your computer, though your AI agent may read their content too. The search itself is done by your AI agent, under its own terms.
+The report is a file on your computer. When you check a picture, the report contains the original, with any hidden information such as the place it was taken: keep that in mind before you share the report. The program has no server and no tracking: it only opens the pages cited, and asks free libraries (PubMed, Europe PMC, OpenAlex, Crossref) about the studies among them. Files are read on your computer, though your AI agent may read their content too. The search itself is done by your AI agent, under its own terms.
 
 ## Try the example
 

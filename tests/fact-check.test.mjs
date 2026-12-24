@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { grade, score } from '../benchmark/score.mjs';
 import path from 'node:path';
-import { containsQuote, quoteContext, findDoi, htmlToText, isPublicAddress, looksOffline, ncbiRecord, openAll, openPage, readPmc, readPubmed } from '../skills/check/scripts/verify.mjs';
+import { completeStudy, containsQuote, quoteContext, findDoi, htmlToText, isPublicAddress, looksOffline, ncbiRecord, openAll, openPage, readEuropePmc, readOpenAlex, readPmc, readPubmed } from '../skills/check/scripts/verify.mjs';
 import { judge, linksIn, urlsToOpen, validate } from '../skills/check/scripts/judge.mjs';
 import { inspectFile, pictureOf } from '../skills/check/scripts/inspect.mjs';
 import { quoteLink, renderReport } from '../skills/check/scripts/report.mjs';
@@ -338,4 +338,27 @@ test('the text around a quote is shown as the page has it', () => {
   const claim = { text: 'Tea works', verdict: 'supported', sources: [{ url: 'https://p.org', quote: 'tea works very well indeed' }] };
   const html = renderReport(judge({ answer: 'Tea works', claims: [claim] }, new Map([['https://p.org', ok('Nobody proved that <b>tea works very well indeed</b>.')]])));
   assert.ok(html.includes('<span>Nobody proved that &lt;b&gt;</span><b>tea works very well indeed</b><span>&lt;/b&gt;.</span>'));
+});
+
+test('a blocked study is read from a free library, a missing one stays missing', async () => {
+  const pmc = JSON.stringify({ resultList: { result: [{ doi: '10.1000/other' }, { source: 'MED', id: '12', doi: '10.1000/TEA', title: 'Tea and sleep.', abstractText: '<h4>Results</h4>Tea did not change sleep at all.', pubTypeList: { pubType: ['Journal Article'] } }] } });
+  const alex = (retracted) => JSON.stringify({ id: 'https://openalex.org/W1', doi: 'https://doi.org/10.1000/tea', title: 'Tea and sleep', is_retracted: retracted, abstract_inverted_index: { did: [1], Tea: [0, 4], 'nothing.': [2], More: [3] } });
+  assert.equal(readEuropePmc(pmc, '10.1000/tea').text, 'Tea and sleep. Results Tea did not change sleep at all.');
+  assert.equal(readEuropePmc(pmc, '10.1000/nope').status, 'missing');
+  assert.equal(readOpenAlex(alex(false), '10.1000/tea').text, 'Tea and sleep. Tea did nothing. More Tea');
+  assert.equal(readOpenAlex(alex(false), '10.1000/nope').status, 'missing');
+  const ask = (retracted) => [async (d) => readEuropePmc(pmc, d), async (d) => readOpenAlex(alex(retracted), d)];
+  const blocked = { status: 'blocked', detail: 'HTTP 403', text: '', doi: '10.1000/tea' };
+  const page = await completeStudy(blocked, ask(false));
+  assert.equal(page.status, 'ok');
+  assert.equal(page.via.name, 'Europe PMC');
+  assert.equal((await completeStudy({ ...blocked, status: 'missing' }, ask(false))).status, 'missing');
+  assert.equal((await completeStudy(blocked, [async () => ({ status: 'error', text: '' })])).status, 'blocked');
+  // A page that can be read keeps its own text, but a retraction is still seen.
+  const readable = await completeStudy({ ...blocked, status: 'ok', text: 'Full text' }, ask(true));
+  assert.deepEqual([readable.text, readable.via, readable.retracted], ['Full text', undefined, true]);
+  const claim = { text: 'Tea works', verdict: 'supported', sources: [{ url: 'https://doi.org/10.1000/tea', quote: 'Tea did not change sleep at all' }] };
+  const html = renderReport(judge({ answer: 'Tea works', claims: [claim] }, new Map([['https://doi.org/10.1000/tea', page]])));
+  assert.ok(html.includes('Quote found in the summary of the study, as kept by Europe PMC'));
+  assert.ok(html.includes('href="https://europepmc.org/article/MED/12'));
 });

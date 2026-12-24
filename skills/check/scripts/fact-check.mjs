@@ -74,7 +74,7 @@ async function report(args) {
       text: c.text, verdict: c.verdict, ...(c.downgraded && { downgradedFrom: c.proposed }),
       ...(c.deadLinks.length && { deadLinks: c.deadLinks }),
       ...(c.retractedLinks.length && { retractedLinks: c.retractedLinks }),
-      sources: c.sources.map((s) => ({ url: s.url, confirmed: s.confirmed, ...(s.doi && { doi: s.doi }), ...(s.reason && { reason: s.reason }), ...(s.around && { around: s.around }) })),
+      sources: c.sources.map((s) => ({ url: s.url, confirmed: s.confirmed, ...(s.via && { abstractFrom: s.via.name }), ...(s.doi && { doi: s.doi }), ...(s.reason && { reason: s.reason }), ...(s.around && { around: s.around }) })),
     })),
     links: result.links,
     ...(result.file && { file: result.file }),
@@ -88,7 +88,7 @@ async function quote([url, text]) {
   if (normalize(text).length < MIN_QUOTE) { console.error(`The quote must be at least ${MIN_QUOTE} characters.`); return 2; }
   const page = await openPage(url);
   const found = page.status === 'ok' && containsQuote(page.text, text);
-  console.log(JSON.stringify({ found, page: page.status, detail: page.detail, ...(found && { around: quoteContext(page.text, text) }), ...(page.retracted && { retracted: true }), ...(looksOffline([page]) && { warning: OFFLINE }) }));
+  console.log(JSON.stringify({ found, page: page.status, detail: page.detail, ...(page.via && { abstractFrom: page.via.name }), ...(found && { around: quoteContext(page.text, text) }), ...(page.retracted && { retracted: true }), ...(looksOffline([page]) && { warning: OFFLINE }) }));
   return found && !page.retracted ? 0 : 1;
 }
 
@@ -98,7 +98,7 @@ async function read([url, find]) {
   if (!url) { console.error(HELP); return 2; }
   const page = await openPage(url);
   if (page.status !== 'ok') { console.log(JSON.stringify({ page: page.status, detail: page.detail, ...(looksOffline([page]) && { warning: OFFLINE }) })); return 1; }
-  console.log(`# ${page.title || url}${page.doi ? `\nDOI: ${page.doi}` : ''}${page.retracted ? '\nRETRACTED: this study cannot be used as proof.' : ''}\n`);
+  console.log(`# ${page.title || url}${page.doi ? `\nDOI: ${page.doi}` : ''}${page.retracted ? '\nRETRACTED: this study cannot be used as proof.' : ''}${page.via ? `\nThe publisher's page cannot be read. This is only the abstract, from ${page.via.name}.` : ''}\n`);
   if (!find) {
     console.log(page.text.slice(0, READ_LIMIT));
     if (page.text.length > READ_LIMIT) console.log(`\n[${page.text.length - READ_LIMIT} more characters. Add a word to see the parts around it.]`);

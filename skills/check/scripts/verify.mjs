@@ -211,6 +211,8 @@ export function findDoi(html, ...urls) {
     // arXiv gives every paper a DOI built from its number.
     const arxiv = /^https?:\/\/(?:www\.)?arxiv\.org\/(?:abs|html|pdf)\/(\d{4}\.\d{4,5})/i.exec(address);
     if (arxiv) return `10.48550/arXiv.${arxiv[1]}`;
+    const nature = /^https?:\/\/(?:www\.)?nature\.com\/articles\/([a-z0-9.-]+)/i.exec(address);
+    if (nature && /\d/.test(nature[1])) return `10.1038/${nature[1].replace(/\.pdf$/i, '')}`;
     // Publishers that put the DOI of the page in its address: Springer, Wiley, Science, ACM, Taylor & Francis...
     const inPath = /^https?:\/\/(?:link\.springer\.com\/(?:article|book|chapter|referencework|referenceworkentry)|[^/]+\/doi(?:\/(?:abs|full|book|epdf|pdf|epub))?)\/(10\.[^?#]+)/i.exec(address);
     if (inPath) return cleanDoi(inPath[1].replace(/\/$/, ''));
@@ -276,6 +278,52 @@ async function openStudy({ db, id }, address) {
   return page;
 }
 
+// ---------- other studies ----------
+// Most publishers refuse programs. Two free libraries give the abstract of a study to anyone who knows its DOI.
+
+const sameDoi = (a, b) => cleanDoi(a).toLowerCase() === b.toLowerCase();
+const study = (name, url, title, abstract, retracted) => ({
+  status: 'ok', title, retracted, text: abstract ? `${title}${/[.?!]$/.test(title) ? '' : '.'} ${abstract}` : '', via: { name, url },
+});
+
+export function readEuropePmc(json, doi) {
+  const r = JSON.parse(json).resultList?.result?.find((x) => sameDoi(x.doi, doi));
+  if (!r) return { status: 'missing', text: '' };
+  return study('Europe PMC', `https://europepmc.org/article/${encodeURIComponent(r.source)}/${encodeURIComponent(r.id)}`,
+    htmlToText(r.title ?? ''), htmlToText(r.abstractText ?? ''), (r.pubTypeList?.pubType ?? []).some((t) => /^retracted publication$/i.test(t)));
+}
+
+export function readOpenAlex(json, doi) {
+  const r = JSON.parse(json);
+  if (!sameDoi(r.doi, doi) || !/^https:\/\/openalex\.org\/W\d+$/.test(r.id)) return { status: 'missing', text: '' };
+  // The abstract comes as a list of words with their positions.
+  const words = [];
+  for (const [word, places] of Object.entries(r.abstract_inverted_index ?? {})) for (const at of places) words[at] = word;
+  return study('OpenAlex', r.id, htmlToText(r.title ?? ''), htmlToText(words.join(' ')), r.is_retracted === true);
+}
+
+const askEuropePmc = (doi) => loadPage(`https://www.ebi.ac.uk/europepmc/webservices/rest/search?format=json&resultType=core&query=${encodeURIComponent(`DOI:"${doi}"`)}`, (raw) => readEuropePmc(raw, doi));
+const askOpenAlex = (doi) => loadPage(`https://api.openalex.org/works/doi:${encodeURIComponent(doi)}?select=id,doi,title,is_retracted,abstract_inverted_index`, (raw) => readOpenAlex(raw, doi));
+
+/** ScienceDirect addresses hold the publisher's own number. Crossref knows the DOI that goes with it. */
+async function doiOfPii(address) {
+  const pii = /^https?:\/\/(?:www\.)?sciencedirect\.com\/science\/article\/(?:abs\/)?pii\/(S[\dX]{16})(?:[/?#]|$)/i.exec(address)?.[1];
+  if (!pii) return '';
+  const found = await loadPage(`https://api.crossref.org/works?rows=2&select=DOI&filter=alternative-id:${pii}`, (raw) => ({ status: 'ok', items: JSON.parse(raw).message.items }));
+  return found.items?.length === 1 ? cleanDoi(found.items[0].DOI) : '';
+}
+
+/** Adds what the libraries know: is the study retracted, and its abstract when the page itself cannot be read. */
+export async function completeStudy(page, ask = [askEuropePmc, askOpenAlex]) {
+  // arXiv pages can be read, and the libraries often mix them up with the published version.
+  if (!page.doi || page.status === 'missing' || page.status === 'refused' || /^10\.48550\//.test(page.doi)) return page;
+  const answers = (await Promise.all(ask.map((f) => f(page.doi)))).filter((a) => a.status === 'ok');
+  const retracted = page.retracted || answers.some((a) => a.retracted);
+  const abstract = page.status !== 'ok' && answers.find((a) => a.text);
+  if (abstract) return { ...page, ...abstract, detail: page.detail, retracted };
+  return { ...page, title: page.title || answers[0]?.title || '', retracted };
+}
+
 // ---------- pages ----------
 
 function decodeBody(body, contentType) {
@@ -289,10 +337,11 @@ function decodeBody(body, contentType) {
  *       | unreadable (PDF, image, empty page) | refused (unsafe address) | error (temporary)
  */
 export async function openPage(address) {
-  const study = ncbiRecord(address);
-  const page = await (study ? openStudy(study, address) : loadPage(address));
+  const record = ncbiRecord(address);
+  const page = await (record ? openStudy(record, address) : loadPage(address));
   // A blocked page still has a DOI when its address gives one. A missing page does not.
-  return page.doi || page.status === 'missing' ? page : { ...page, doi: findDoi('', address, page.finalUrl) };
+  if (!page.doi && page.status !== 'missing') page.doi = findDoi('', address, page.finalUrl) || (page.status === 'ok' ? '' : await doiOfPii(address));
+  return record && page.status === 'ok' ? page : completeStudy(page);
 }
 
 // "Are you a robot?" pages answer 200 like a normal page.
